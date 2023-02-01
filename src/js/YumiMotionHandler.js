@@ -32,6 +32,11 @@ export class YuMiMotion {
       console.log(result);
       const model = result.scene.children[0];
       yumi.add(model.clone(true));
+      yumi.traverse(function (child) {
+        if (child.isMesh) {
+          child.material.flatShading = true;
+        }
+      });
       kinematics = result.kinematics;
     };
 
