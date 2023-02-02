@@ -48,7 +48,7 @@ export class YuMiMotion {
         console.log("An error happened", error);
       };
 
-    this.yumi_model.position.set(0.0, 0.0, -5.0);
+    this.yumi_model.position.set(0.0, 0.0, -6.0);
     this.yumi_model.rotation.set(-Math.PI / 2, 0.0, -Math.PI/2);
     this.yumi_model.scale.set(20, 20, 20);
 
