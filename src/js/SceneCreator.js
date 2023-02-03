@@ -59,7 +59,7 @@ export default class SceneCreator {
         const far = 1000;
         const aspect_ratio = this.container.clientWidth/this.container.clientHeight
         this.camera = new PerspectiveCamera(fov, aspect_ratio, near, far);
-        this.camera.position.set(0.1, 10, 8);
+        this.camera.position.set(0.1, 50, 8);
         this.camera.lookAt(0, 0, 0);
     }
 
