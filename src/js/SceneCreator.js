@@ -11,8 +11,6 @@ import {
     sRGBEncoding
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-// import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-// import Stats from 'three/examples/jsm/libs/stats.module.js';
 
 export default class SceneCreator {
     /**
@@ -24,8 +22,6 @@ export default class SceneCreator {
         this.scene = null;
         this.camera = null;
         this.renderer = null;
-        // this.css_renderer = new CSS2DRenderer();
-        // this.stats = new Stats();
         this.initScene();
     }
 
@@ -38,17 +34,10 @@ export default class SceneCreator {
         this.createControls();
         this.createRenderer();
         this.createAxe();
-        // this.container.appendChild(this.stats.dom);
+
         this.renderer.setAnimationLoop(() => {
             this.renderer.render(this.scene, this.camera);
-            // this.css_renderer.render(this.scene, this.camera);
-            // this.stats.update();
         });
-
-        // this.css_renderer.setSize( this.container.clientWidth, this.container.clientHeight );
-		// this.css_renderer.domElement.style.position = 'absolute';
-		// this.css_renderer.domElement.style.top = '0px';
-        // this.container.appendChild(this.css_renderer.domElement);
         
         window.addEventListener("resize", this.onWindowResize, false);
     }
@@ -66,7 +55,6 @@ export default class SceneCreator {
     createControls=()=> {
         /* Create Controls to allow for scene control */
         const controls = new OrbitControls(this.camera, this.container);
-        // const controls = new OrbitControls( this.camera, this.css_renderer.domElement );
         controls.update();
     }
 
@@ -110,12 +98,9 @@ export default class SceneCreator {
 
     onWindowResize = ()=> {
         this.camera.aspect = this.container.clientWidth / this.container.clientHeight;
-    
         // Update camera frustum
         this.camera.updateProjectionMatrix();
-    
         this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
-        // this.css_renderer.setSize(this.container.clientWidth, this.container.clientHeight);
     }
 
     getScene = () => { 
@@ -129,8 +114,4 @@ export default class SceneCreator {
     getRenderer = () => { 
         return this.renderer;
     }
-
-    // getCSS2DRenderer = () => { 
-    //     return this.css_renderer;
-    // }
 }

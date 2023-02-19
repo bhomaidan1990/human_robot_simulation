@@ -34,11 +34,29 @@ import { YuMiMotion } from "../js/YumiMotionHandler.js";
         this.camera = sceneCreator_.getCamera();
         this.renderer = sceneCreator_.getRenderer();
         createBase(this.scene);
-        const YuMiMotion_ = new YuMiMotion(this.scene,
-            [0.0, -2.271, 2.352, 0.523, 0.0, 0.7, 0.0, 0.0, -2.267, -2.358, 0.525, 0.0, 0.7, 0.0]
-        );
+        let target_position = {
+          gripper_l_joint: 0.01,
+          gripper_l_joint_m: 0.01,
+          gripper_r_joint: 0.01,
+          gripper_r_joint_m: 0.01,
+          yumi_joint_1_l: 10.0,
+          yumi_joint_1_r:  10.0,
+          yumi_joint_2_l:  20.0,
+          yumi_joint_2_r:  20.0,
+          yumi_joint_3_l:  30.0,
+          yumi_joint_3_r:  30.0,
+          yumi_joint_4_l:  40.0,
+          yumi_joint_4_r:  40.0,
+          yumi_joint_5_l:  50.0,
+          yumi_joint_5_r:  50.0,
+          yumi_joint_6_l:  60.0,
+          yumi_joint_6_r:  60.0,
+          yumi_joint_7_l:  70.0,
+          yumi_joint_7_r:  70.0,
+        };
+        new YuMiMotion(this.scene, target_position);
             let lego_pos = new Vector3(0, 0, 0);
-            const lego_2x2 = new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
+            new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
       },
       resetCamera() {
         this.scene.rotation.set(0, 0, 0);
