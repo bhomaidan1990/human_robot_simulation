@@ -18,7 +18,7 @@ import CreateLego from "../js/LegoCreator.js";
 import { MoveRobot } from "../js/YumiMotionHandler.js";
   import { store } from "../js/store";
 import yumi_path from "../assets/dae/yumi.dae";
-let dae;
+let yumi;
 let kinematics;
 
   export default {
@@ -48,23 +48,23 @@ let kinematics;
 
         const loader = new ColladaLoader();
         loader.load( yumi_path, ( collada )=> {
-          dae = collada.scene;
-          dae.traverse( ( child )=> {
+          yumi = collada.scene;
+          yumi.traverse( ( child )=> {
             if ( child.isMesh ) {
               // model does not have normals
               child.material.flatShading = true;
             }
           } );
 
-          dae.position.set(0.0, 0.0, -6.0);
-    dae.rotation.set(-Math.PI / 2, 0.0, -Math.PI / 2);
-    dae.scale.set(20, 20, 20);
+          yumi.position.set(0.0, 0.0, -6.0);
+    yumi.rotation.set(-Math.PI / 2, 0.0, -Math.PI / 2);
+    yumi.scale.set(20, 20, 20);
 
-          dae.updateMatrix();
+          yumi.updateMatrix();
 
           kinematics = collada.kinematics;         
           // Add the COLLADA
-          this.scene.add( dae );
+          this.scene.add( yumi );
 
           let target_position = {
               gripper_l_joint: 0.0125,      // 0.0 --> 0.025    , Prismatic
