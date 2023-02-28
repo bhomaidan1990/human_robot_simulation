@@ -50,8 +50,8 @@ class ModelCreator {
         this.loader.load(
             this.model_path,
             gltf => onLoad(gltf, this.model_containers),
-        ), undefined, function (error) {
-            console.log('An error happened');
+        ), undefined, (error)=> {
+            console.log('An error happened', error);
         };
     }
 

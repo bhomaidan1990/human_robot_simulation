@@ -91,12 +91,12 @@ export default class SceneCreator {
         this.renderer.setClearColor( 0xA3A3A3, 0 );
         this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
         this.renderer.setPixelRatio(window.devicePixelRatio);
-        this.renderer.physicallyCorrectLights = true;
+        this.renderer.useLegacyLights = false;
         this.renderer.outputEncoding = sRGBEncoding;
         this.container.appendChild(this.renderer.domElement);
     }
 
-    onWindowResize = ()=> {
+    onWindowResize = () => {
         this.camera.aspect = this.container.clientWidth / this.container.clientHeight;
         // Update camera frustum
         this.camera.updateProjectionMatrix();
