@@ -46,7 +46,7 @@ export default class CreateLego {
         this.position = position;
         this.rotation = rotation;
         this.create_lego();
-    };
+    }
 
     create_face = () => {
         const face = new Group()
@@ -184,6 +184,10 @@ export default class CreateLego {
         lego.translateZ(this.position_mm.z);
     };
 
+    getNewLegoPosition = () => {
+        return this.position_mm;
+    }
+
     create_lego = () => {
         let lego = new Group();
         if (this.size === 2) {
@@ -222,7 +226,7 @@ export default class CreateLego {
         this.position_lego(lego);
         if (this.rotation) {
             lego.rotateY(Math.PI / 2);
-        };
+        }
         lego.name = this.name;
         lego.userData.size = this.size;
         lego.userData.rotation = this.rotation;
