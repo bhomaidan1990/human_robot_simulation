@@ -1,32 +1,134 @@
 import { Tween, Easing } from "@tweenjs/tween.js";
 import { ColladaLoader } from "three/examples/jsm/loaders/ColladaLoader.js";
 import yumi_path from "../assets/dae/yumi.dae";
-// import { CCDIKSolver } from 'three/addons/animation/CCDIKSolver.js';
-// import { Vector3, Bone } from "three";
+import { CCDIKSolver } from "three/examples/jsm/animation/CCDIKSolver.js";
+import { Vector3, Bone } from "three";
+
+class YuMiIKSolver {
+  /**
+   * @class: YuMiIKSolver, to get the joint values from the Carteian Pose.
+   * @param {*} kinematics 
+   */
+  constructor(kinematics) {
+    this.kinematics = kinematics;
+    this.mesh = null;
+    this.iks = null;
+    // this.solver = new CCDIKSolver( mesh, iks );
+    /**
+     * TODO: to fix solver parameters
+     */
+    this.solve();
+  }
+
+  solve = () => {
+    /**
+     * TODO: this function implementation.
+     * Hint: https://stackoverflow.com/a/67718748
+     */
+    let rootBone = new Bone();
+    console.log(rootBone);
+        // let root = new Bone();
+    // let parent = root;
+    // let pos = new Vector3();
+    // for (const prop in this.kinematics.joints) {
+    //   if (prop in this.kinematics.joints) {
+    //     if (!this.kinematics.joints[prop].static) {
+    //       let link = this.kinematics.getLinkForJoint(prop);
+    //       link.getWorldPosition(pos);
+    //       let bone = new Bone();
+    //       parent.add(bone);
+    //       parent.lookAt(pos);
+    //       parent.updateMatrixWorld();  // crucial for worldToLocal!
+    //       bone.position.copy(bone.worldToLocal(pos));
+    //       parent = bone;
+    //     }
+    //   }
+    // }
+    // console.log(parent);
+  };
+
+  getJntVals = (xyz_pos) => {
+    this.solver = new CCDIKSolver(this.kinematics, xyz_pos);
+    /**
+     * TODO: this solve should return the jnt_vals from xyz pos.
+     */
+    this.solve();
+    let jnt_vals = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    return jnt_vals;
+  };
+}
 
 export class LoadMoveRobot {
-  constructor(renderer, scene, camera, target) {
-    this.renderer = renderer;
+  /**
+   * @class: LoadMoveRobot, to load and move YuMi Avatar
+   * @param {*} scene
+   */
+  constructor(scene) {
     this.scene = scene;
-    this.camera = camera;
     this.yumi;
     this.kinematics;
-    this.target = target;
     this.duration = 1000;
+    this.target = null;
     this.tweenParameters = {};
+    this.joints = {
+      left: [
+        "yumi_joint_1_l",
+        "yumi_joint_2_l",
+        "yumi_joint_3_l",
+        "yumi_joint_4_l",
+        "yumi_joint_5_l",
+        "yumi_joint_6_l",
+        "yumi_joint_7_l",
+      ],
+      right: [
+        "yumi_joint_1_r",
+        "yumi_joint_2_r",
+        "yumi_joint_3_r",
+        "yumi_joint_4_r",
+        "yumi_joint_5_r",
+        "yumi_joint_6_r",
+        "yumi_joint_7_r",
+      ],
+      both: [
+        "yumi_joint_1_l",
+        "yumi_joint_2_l",
+        "yumi_joint_3_l",
+        "yumi_joint_4_l",
+        "yumi_joint_5_l",
+        "yumi_joint_6_l",
+        "yumi_joint_7_l",
+        "yumi_joint_1_r",
+        "yumi_joint_2_r",
+        "yumi_joint_3_r",
+        "yumi_joint_4_r",
+        "yumi_joint_5_r",
+        "yumi_joint_6_r",
+        "yumi_joint_7_r",
+      ],
+    };
+    this.end_effector = {
+      left:  ["gripper_l_joint", "gripper_l_joint_m"],
+      right: ["gripper_r_joint", "gripper_r_joint_m"],
+      both: [
+        "gripper_l_joint",
+        "gripper_l_joint_m",
+        "gripper_r_joint",
+        "gripper_r_joint_m",
+      ],
+    };
     this.loadRobot();
   }
 
-  loadRobot() {
+  loadRobot = () => {
     const loader = new ColladaLoader();
-    loader.load( yumi_path, ( collada )=> {
+    loader.load(yumi_path, (collada) => {
       this.yumi = collada.scene;
-      this.yumi.traverse( ( child )=> {
-          if ( child.isMesh ) {
-            // model does not have normals
-            child.material.flatShading = true;
-          }
-      } );
+      this.yumi.traverse((child) => {
+        if (child.isMesh) {
+          // model does not have normals
+          child.material.flatShading = true;
+        }
+      });
 
       this.yumi.position.set(0.0, 0.0, -6.0);
       this.yumi.rotation.set(-Math.PI / 2, 0.0, -Math.PI / 2);
@@ -34,66 +136,117 @@ export class LoadMoveRobot {
 
       this.yumi.updateMatrix();
 
-      this.kinematics = collada.kinematics;       
+      this.kinematics = collada.kinematics;
 
       // Add the COLLADA
-      this.scene.add( this.yumi );
-    
-      this.moveJointValues();
-      this.moveXYZValues();
-    })
-  }
+      this.scene.add(this.yumi);
 
-  moveXYZValues(){
-    // let root = new Bone();
-    // let parent = root;
-    // let pos = new Vector3();
+      this.moveJointValues("left");
+      // this.moveXYZValues();
+      this.controlGripper("both", 2);
+    });
+  };
 
-    // for (const prop in this.kinematics.joints) {
-    //   if (prop in this.kinematics.joints) {
-    //     if (!this.kinematics.joints[prop].static) {
-    //       let link = this.kinematics.getLinkForJoint(prop);
-    //       link.getWorldPosition(pos);
-          
-    //       let bone = new Bone();
-    //       parent.add(bone);
-    //       parent.lookAt(pos);
-    //       parent.updateMatrixWorld();  // crucial for worldToLocal!
-    //       bone.position.copy(bone.worldToLocal(pos));
-              
-    //       parent = bone;
-    //     }
-    //   }
-    // }
-    // console.log(parent);
-  }
+  moveXYZValues = (arm, target_xyz) => {
+    /*************************************************************
+     * @function: moveXYZValues, 
+     * ---
+     * Parameters:
+     * @param: arm, String, 'left', or 'right'.
+     * @param: target_xyz. pose in cartesian coordinates (X, Y, Z)
+     **************************************************************/
+    const IKSolver_ = YuMiIKSolver(this.kinematics);
+    /**
+     * TODO: To be replaced by target_xyz param
+     */
+    console.log(target_xyz);
+    let pos = new Vector3(0, 0, 0);
 
-  moveJointValues() {
-    for (const prop in this.kinematics.joints) {
-      if (prop in this.kinematics.joints) {
-        if (!this.kinematics.joints[prop].static) {
-          const old = this.tweenParameters[prop];
-          const position = old ? old : this.kinematics.getJointValue(prop);
-          this.tweenParameters[prop] = position;
-        }
-      }
+    let jnts = IKSolver_.getJntVals(pos);
+    /**
+     * TODO: to add conditions and repeat this call for the other arm in
+     * case of 'both' arms ar eslected
+     */
+    this.moveJointValues(arm, jnts);
+  };
+
+  moveJointValues = (arm, target) => {
+    /***********************************************************************
+     * @function: moveJointValues, to Open, Close, or Move YuMi Grippers.
+     * ---
+     * Parameters:
+     * @param: arm, String, 'left', 'right', or 'both'.
+     * @param: act_idx, Number, 1: Grip_In, 2: Grip_Out, 3: Move_To val.
+     * @param: val, Number, should be between the limits [0.0 - 0.025]
+     ***********************************************************************/
+    if (target !== undefined) {
+      this.target = target;
     }
-    this.kinematicsTween = new Tween(this.tweenParameters)
-      .to(this.target, this.duration)
-      .easing(Easing.Quadratic.Out)
-      .onUpdate((object) => {
-        for (const prop in this.kinematics.joints) {
-          if (prop in this.kinematics.joints) {
-            if (!this.kinematics.joints[prop].static) {
-              this.kinematics.setJointValue(prop, object[prop]);
-            }
-          }
+
+    if (this.kinematics === undefined) {
+      /**
+       * TODO: target object is undefined in the recursive calls!
+       * It will be nice to replace setTimeout by a Promise.
+       */
+      setTimeout(this.moveJointValues.bind(null, arm, target), 3000);
+    } else {
+      this.joints[arm].forEach((joint) => {
+        if (!this.kinematics.joints[joint].static) {
+          const old = this.tweenParameters[joint];
+          const position = old ? old : this.kinematics.getJointValue(joint);
+          this.tweenParameters[joint] = position;
         }
-      })
-      .start();
-  }
+      });
+      this.kinematicsTween = new Tween(this.tweenParameters)
+        .to(this.target, this.duration)
+        .easing(Easing.Quadratic.Out)
+        .onUpdate((object) => {
+          this.joints[arm].forEach((joint) => {
+            if (!this.kinematics.joints[joint].static) {
+              this.kinematics.setJointValue(joint, object[joint]);
+            }
+          });
+        })
+        .start();
+    }
+  };
 
-  controlGripper(){
-
-  }
+  controlGripper = (arm, act_idx, val = null) => {
+    /***********************************************************************
+     * @function: controlGripper, to Open, Close, or Move YuMi Grippers.
+     * ---
+     * Parameters:
+     * @param: arm, String, 'left', 'right', or 'both'.
+     * @param: act_idx, Number, 1: Grip_In, 2: Grip_Out, 3: Move_To val.
+     * @param: val, Number, should be between the limits [0.0 - 0.025]
+     ***********************************************************************/
+    /**
+     * TODO: To Tween the setJointValue according to the this.duration time.
+     */
+    if (act_idx === 1) {
+      this.end_effector[arm].forEach((finger) =>
+        this.kinematics.setJointValue(finger, 0.0)
+      );
+    } else if (act_idx === 2) {
+      this.end_effector[arm].forEach((finger) =>
+        this.kinematics.setJointValue(finger, 0.025)
+      );
+    } else if (act_idx === 3) {
+      if (val !== null) {
+        if (val >= 0.0 && val <= 0.25) {
+          this.end_effector[arm].forEach((finger) =>
+            this.kinematics.setJointValue(finger, val)
+          );
+        } else {
+          console.warn(
+            "Gripper finger values has to be between 0.0 and 0.025!"
+          );
+        }
+      } else {
+        console.warn("Wrong Gripper Move_To value!");
+      }
+    } else {
+      console.warn("Gripper Parameters has to be 1, 2, or 3!");
+    }
+  };
 }

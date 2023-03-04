@@ -46,8 +46,8 @@ export default {
       // add base and lego
       createBase(this.scene);
 
-      let lego_pos = new Vector3(0, 0, 0);
-      let create_lego = new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
+      const lego_pos = new Vector3(0, 0, 0);
+      const create_lego = new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
       
       console.log(create_lego.getNewLegoPosition());
       // load yumi
@@ -72,7 +72,9 @@ export default {
         yumi_joint_7_r: -135.0           // -168.0 --> 168.0 , Revolute
       };
 
-      new LoadMoveRobot(this.renderer, this.scene, this.camera, target_position);
+      const LMR_ = new LoadMoveRobot(this.scene);
+      LMR_.moveJointValues('left', target_position);
+
       this.animate();
     },
       
