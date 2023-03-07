@@ -2,7 +2,7 @@ import { Tween, Easing } from "@tweenjs/tween.js";
 import { ColladaLoader } from "three/examples/jsm/loaders/ColladaLoader.js";
 import yumi_path from "../assets/dae/yumi.dae";
 import { CCDIKSolver } from "three/examples/jsm/animation/CCDIKSolver.js";
-import { Vector3, Bone } from "three";
+import { Vector3, Bone, Skeleton } from "three";
 
 class YuMiIKSolver {
   /**
@@ -14,45 +14,58 @@ class YuMiIKSolver {
     this.mesh = null;
     this.iks = null;
     // this.solver = new CCDIKSolver( mesh, iks );
+    this.bones = [];
     /**
      * TODO: to fix solver parameters
      */
-    this.solve();
+    // this.solve();
   }
 
-  solve = () => {
+  solve = (xyz_pos) => {
     /**
      * TODO: this function implementation.
      * Hint: https://stackoverflow.com/a/67718748
-     */
-    let rootBone = new Bone();
-    console.log(rootBone);
-        // let root = new Bone();
-    // let parent = root;
-    // let pos = new Vector3();
-    // for (const prop in this.kinematics.joints) {
-    //   if (prop in this.kinematics.joints) {
-    //     if (!this.kinematics.joints[prop].static) {
-    //       let link = this.kinematics.getLinkForJoint(prop);
-    //       link.getWorldPosition(pos);
-    //       let bone = new Bone();
-    //       parent.add(bone);
-    //       parent.lookAt(pos);
-    //       parent.updateMatrixWorld();  // crucial for worldToLocal!
-    //       bone.position.copy(bone.worldToLocal(pos));
-    //       parent = bone;
-    //     }
-    //   }
-    // }
-    // console.log(parent);
+     * also reading: https://threejs.org/docs/#examples/en/animations/CCDIKSolver
+     */    
+    let root = new Bone();
+    this.bones.push(root);
+    let parent = root;
+    for (const prop in this.kinematics.joints) {
+      if (prop in this.kinematics.joints) {
+        if (!this.kinematics.joints[prop].static) {
+          // let link = this.kinematics.getLinkForJoint(prop);
+          // this.kinematics.getWorldPosition(pos);
+          let bone = new Bone();
+          parent.add(bone);
+          parent.lookAt(xyz_pos);
+          parent.updateMatrixWorld();  // crucial for worldToLocal!
+          bone.position.copy(bone.worldToLocal(xyz_pos));
+          parent = bone;
+          this.bones.push( bone );
+        }
+      }
+    }
+    const targetBone = new Bone();
+    targetBone.lookAt(xyz_pos);
+    root.add( targetBone );
+    this.bones.push( targetBone );
+    console.log(parent);
+
+
+    const skeleton = new Skeleton( this.bones );
+    console.log(skeleton);
+
+    // need to see how to get the mesh of the robot as a skinned mesh 
+    // need to see how to create the iks array of objects to indicate the target, effector and links
   };
 
   getJntVals = (xyz_pos) => {
-    this.solver = new CCDIKSolver(this.kinematics, xyz_pos);
+    
+    // this.solver = new CCDIKSolver(this.kinematics, xyz_pos);
     /**
      * TODO: this solve should return the jnt_vals from xyz pos.
      */
-    this.solve();
+    this.solve(xyz_pos);
     let jnt_vals = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
     return jnt_vals;
   };
@@ -63,13 +76,15 @@ export class LoadMoveRobot {
    * @class: LoadMoveRobot, to load and move YuMi Avatar
    * @param {*} scene
    */
-  constructor(scene) {
+  constructor(scene, xyz_pos) {
     this.scene = scene;
+    this.xyz_pos = xyz_pos;
     this.yumi;
     this.kinematics;
     this.duration = 1000;
     this.target = null;
     this.tweenParameters = {};
+    this.geomerty = []; this.material = [];
     this.joints = {
       left: [
         "yumi_joint_1_l",
@@ -129,21 +144,20 @@ export class LoadMoveRobot {
           child.material.flatShading = true;
         }
       });
-
       this.yumi.position.set(0.0, 0.0, -6.0);
       this.yumi.rotation.set(-Math.PI / 2, 0.0, -Math.PI / 2);
       this.yumi.scale.set(20, 20, 20);
 
       this.yumi.updateMatrix();
-
+      console.log(this.yumi)
       this.kinematics = collada.kinematics;
 
       // Add the COLLADA
       this.scene.add(this.yumi);
 
-      this.moveJointValues("left");
-      // this.moveXYZValues();
-      this.controlGripper("both", 2);
+      // this.moveJointValues("left");
+      this.moveXYZValues("right", this.xyz_pos);
+      // this.controlGripper("right", 2);
     });
   };
 
@@ -155,14 +169,14 @@ export class LoadMoveRobot {
      * @param: arm, String, 'left', or 'right'.
      * @param: target_xyz. pose in cartesian coordinates (X, Y, Z)
      **************************************************************/
-    const IKSolver_ = YuMiIKSolver(this.kinematics);
+    const IKSolver_ = new YuMiIKSolver(this.kinematics);
     /**
      * TODO: To be replaced by target_xyz param
      */
-    console.log(target_xyz);
-    let pos = new Vector3(0, 0, 0);
+    console.log(arm, " ", target_xyz);
+    // let pos = new Vector3(0, 0, 0);
 
-    let jnts = IKSolver_.getJntVals(pos);
+    let jnts = IKSolver_.getJntVals(this.xyz_pos);
     /**
      * TODO: to add conditions and repeat this call for the other arm in
      * case of 'both' arms ar eslected
