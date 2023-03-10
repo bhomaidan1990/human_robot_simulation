@@ -72,7 +72,8 @@ export default {
         yumi_joint_7_r: -135.0           // -168.0 --> 168.0 , Revolute
       };
 
-      const LMR_ = new LoadMoveRobot(this.scene, create_lego.getNewLegoPosition());
+      const LMR_ = new LoadMoveRobot(this.scene);
+      LMR_.moveXYZValues('right', create_lego.getNewLegoPosition());
       // LMR_.moveJointValues('left', target_position);
 
       this.animate();
