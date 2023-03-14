@@ -2,7 +2,7 @@ import { Tween, Easing } from "@tweenjs/tween.js";
 import { ColladaLoader } from "three/examples/jsm/loaders/ColladaLoader.js";
 import yumi_path from "../assets/dae/yumi.dae";
 import { CCDIKSolver } from "three/examples/jsm/animation/CCDIKSolver.js";
-import { Vector3, Bone, Skeleton } from "three";
+import { Vector3, Bone, Skeleton, SkinnedMesh, MeshBasicMaterial, BoxGeometry, Quaternion, Object3D } from "three";
 
 class YuMiIKSolver {
   /**
@@ -57,7 +57,7 @@ export class LoadMoveRobot {
     this.target = null;
     this.tweenParameters = {};
 
-    this.geomerty = []; this.material = [];
+    this.geometry = []; this.material = [];
     this.skeleton;
 
     this.joints = {
@@ -106,42 +106,8 @@ export class LoadMoveRobot {
         "gripper_r_joint_m",
       ],
     };
-    this.links = {
-      left: [
-        "yumi_link_1_l",
-        "yumi_link_2_l",
-        "yumi_link_3_l",
-        "yumi_link_4_l",
-        "yumi_link_5_l",
-        "yumi_link_6_l",
-        "yumi_link_7_l",
-      ],
-      right: [
-        "yumi_link_1_r",
-        "yumi_link_2_r",
-        "yumi_link_3_r",
-        "yumi_link_4_r",
-        "yumi_link_5_r",
-        "yumi_link_6_r",
-        "yumi_link_7_r",
-      ],
-      both: [
-        "yumi_link_1_l",
-        "yumi_link_2_l",
-        "yumi_link_3_l",
-        "yumi_link_4_l",
-        "yumi_link_5_l",
-        "yumi_link_6_l",
-        "yumi_link_7_l",
-        "yumi_link_1_r",
-        "yumi_link_2_r",
-        "yumi_link_3_r",
-        "yumi_link_4_r",
-        "yumi_link_5_r",
-        "yumi_link_6_r",
-        "yumi_link_7_r",
-      ],
-    };
+    this.links = [];
+
     this.loadRobot();
   }
 
@@ -153,14 +119,21 @@ export class LoadMoveRobot {
         if (child.isMesh) {
           // model does not have normals
           child.material.flatShading = true;
+          this.geometry.push(child.geometry);
+          this.material.push(child.material);
+        }
+        if (child.isGroup){
+          this.links.push(child.name);
         }
       });
+      console.log(this.links, this.geometry, this.material);
       this.yumi.position.set(0.0, 0.0, -6.0);
       this.yumi.rotation.set(-Math.PI / 2, 0.0, -Math.PI / 2);
       this.yumi.scale.set(20, 20, 20);
 
       this.yumi.updateMatrix();
       this.kinematics = collada.kinematics;
+      
       // Add the COLLADA
       this.scene.add(this.yumi);
       // this.moveJointValues("left"); 
@@ -177,17 +150,18 @@ export class LoadMoveRobot {
      * @param: arm, String, 'left', or 'right'.
      * @param: target_xyz. pose in cartesian coordinates (X, Y, Z)
      **************************************************************/
-    this.getSkeleton(target_xyz);
-    if (this.skeleton === undefined) {
+    if (this.yumi === undefined) {
       /**
        * TODO: target object is undefined in the recursive calls!
        * It will be nice to replace setTimeout by a Promise.
-       */
-      setTimeout(this.moveXYZValues.bind(null, arm, target_xyz), 3000);
+      */
+     setTimeout(this.moveXYZValues.bind(null, arm, target_xyz), 3000);
     } else{
-      const IKSolver_ = new YuMiIKSolver(this.yumi);
+      // this.getSkeleton(target_xyz);
+      // const IKSolver_ = new YuMiIKSolver(this.geometry, this.material, this.skeleton);
 
-      let jnts = IKSolver_.getJntVals(target_xyz);
+      // let jnts = IKSolver_.getJntVals(target_xyz);
+      this.runik(target_xyz);
       /**
        * TODO: to add conditions and repeat this call for the other arm in
        * case of 'both' arms ar selected
@@ -276,7 +250,7 @@ export class LoadMoveRobot {
     }
   };
 
-  getSkeleton = (target_xyz) => {
+  createSkeleton = () => {
     /**
      * TODO: this function implementation.
      * Hint: https://stackoverflow.com/a/67718748
@@ -287,34 +261,78 @@ export class LoadMoveRobot {
        * TODO: target object is undefined in the recursive calls!
        * It will be nice to replace setTimeout by a Promise.
        */
-      setTimeout(this.getSkeleton.bind(null, target_xyz), 3000);
+      setTimeout(this.createSkeleton.bind(null), 3000);
     } else{
-      let bones = [];
-      let root = new Bone();
-      let parent = root;
-      let pos = target_xyz;
-      bones.push( parent );
-      for (let link_name of this.links.both) {
-        let link = this.yumi.getObjectByName(link_name);
-        if (link != undefined){
+      //rocksi
+      let pos = new Vector3();
+      let parent = new Bone();
+          
+      var skeleton = new Skeleton();
+          
+      for (var i = 2; i < this.links.length; i++){
+        if (this.links[i].includes("_r")){
+          let myLink = this.links[i];
+          let link = this.yumi.getObjectByName(this.links[i]);
+          if (link != undefined){
             link.getWorldPosition(pos);
             
             let bone = new Bone();
+            bone.robotJoint = myLink.replace("link", "joint");
             parent.add(bone);
-            bone.lookAt(pos); 
-            bone.updateMatrixWorld();  // crucial for worldToLocal!
+            parent.lookAt(pos);
+            parent.updateMatrixWorld();  // crucial for worldToLocal!
             bone.position.copy(bone.worldToLocal(pos));
-                
+            
+            skeleton.bones.push(bone);
             parent = bone;
-            bones.push( parent );
           }
       }
-  
-      this.skeleton =  new Skeleton( bones );
-      /**
-       * TODO: see if the yumi object could be used as the skinned mesh that would be passed to teh ik solver
-       */
-      this.yumi.add( bones[ 0 ] ); // "root" bone
+
+        return skeleton;
+      }
     }
   };
+
+  runik = (target_xyz) =>{
+    if (this.yumi === undefined) {
+      /**
+       * TODO: target object is undefined in the recursive calls!
+       * It will be nice to replace setTimeout by a Promise.
+       */
+      setTimeout(this.runik.bind(null, target_xyz), 3000);
+    } else{
+
+      // Find the skinned mesh corresponding to the end effector
+      
+      
+      let skeleton = this.createSkeleton();
+      var bones = skeleton.bones;
+      console.log(skeleton);
+      // Create a dummy geometry and material for the skinned mesh
+      var geometry = new BoxGeometry(1, 1, 1);
+      var material = new MeshBasicMaterial({color: 0xffffff});
+
+      // Create the skinned mesh and bind the skeleton to it
+      var mesh = new SkinnedMesh(geometry, material);
+      
+      mesh.add( bones[ 0 ] ); // "root" bone
+      mesh.bind( skeleton );
+        
+      var solver = new CCDIKSolver(skeleton.bones);
+      
+      // Define the target position and orientation for the end effector
+      var targetPosition = target_xyz;
+      // var targetOrientation = new Quaternion();
+      
+      solver.update(bones[ bones.length-1 ], targetPosition);
+      
+      // Update the global matrices of the bones
+      skeleton.update();
+    }
+  }
 }
+
+
+
+
+
