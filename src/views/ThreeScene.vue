@@ -33,6 +33,8 @@ export default {
     animate(){
       requestAnimationFrame( this.animate );
       this.renderer.render(this.scene, this.camera);
+      // this.iksolver?.update();
+      // console.log(this.iksolver)
       update();
     },
 
@@ -42,6 +44,7 @@ export default {
       this.renderer = sceneCreator_.getRenderer();
       this.scene = sceneCreator_.getScene();
       this.camera = sceneCreator_.getCamera();
+      this.iksolver;
 
       // add base and lego
       createBase(this.scene);
@@ -72,8 +75,9 @@ export default {
         yumi_joint_7_r: -135.0           // -168.0 --> 168.0 , Revolute
       };
 
-      const LMR_ = new LoadMoveRobot(this.scene);
+      const LMR_ = new LoadMoveRobot(this.scene, this.iksolver);
       LMR_.moveXYZValues('right', create_lego.getNewLegoPosition());
+      this.iksolver = LMR_.iksolver;
       // LMR_.moveJointValues('left', target_position);
 
       this.animate();

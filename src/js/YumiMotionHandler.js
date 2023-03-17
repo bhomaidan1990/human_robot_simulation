@@ -1,8 +1,8 @@
 import { Tween, Easing } from "@tweenjs/tween.js";
 import { ColladaLoader } from "three/examples/jsm/loaders/ColladaLoader.js";
 import yumi_path from "../assets/dae/yumi.dae";
-import { CCDIKSolver } from "three/examples/jsm/animation/CCDIKSolver.js";
-import { Vector3, Bone, Skeleton, SkinnedMesh, MeshBasicMaterial, BoxGeometry, Quaternion, Object3D } from "three";
+import { CCDIKSolver, CCDIKHelper  } from "three/examples/jsm/animation/CCDIKSolver.js";
+import { Vector3, Bone, Skeleton, SkinnedMesh, MeshBasicMaterial, BoxGeometry, Quaternion, Object3D, SkeletonHelper } from "three";
 
 class YuMiIKSolver {
   /**
@@ -49,8 +49,9 @@ export class LoadMoveRobot {
    * @class: LoadMoveRobot, to load and move YuMi Avatar
    * @param {*} scene
    */
-  constructor(scene) {
+  constructor(scene, iksolver) {
     this.scene = scene;
+    this.iksolver = iksolver;
     this.yumi;
     this.kinematics;
     this.duration = 1000;
@@ -126,14 +127,13 @@ export class LoadMoveRobot {
           this.links.push(child.name);
         }
       });
-      console.log(this.links, this.geometry, this.material);
       this.yumi.position.set(0.0, 0.0, -6.0);
       this.yumi.rotation.set(-Math.PI / 2, 0.0, -Math.PI / 2);
       this.yumi.scale.set(20, 20, 20);
 
       this.yumi.updateMatrix();
       this.kinematics = collada.kinematics;
-      
+      console.log(this.kinematics)
       // Add the COLLADA
       this.scene.add(this.yumi);
       // this.moveJointValues("left"); 
@@ -265,31 +265,59 @@ export class LoadMoveRobot {
     } else{
       //rocksi
       let pos = new Vector3();
+      let pos_mm = new Vector3();
       let parent = new Bone();
-          
       var skeleton = new Skeleton();
           
+      console.log(this.yumi)
       for (var i = 2; i < this.links.length; i++){
         if (this.links[i].includes("_r")){
           let myLink = this.links[i];
-          let link = this.yumi.getObjectByName(this.links[i]);
+          let link = this.yumi.getObjectByName(myLink);
           if (link != undefined){
             link.getWorldPosition(pos);
-            
+            console.log(link)
+            // pos_mm = (
+            //   pos.y * 0.8 - 8.8,
+            //   pos.z * 0.48 + 0.01,
+            //   pos.x * 0.8 - 2.4
+            // );
             let bone = new Bone();
+            bone.name = myLink;
             bone.robotJoint = myLink.replace("link", "joint");
             parent.add(bone);
             parent.lookAt(pos);
             parent.updateMatrixWorld();  // crucial for worldToLocal!
             bone.position.copy(bone.worldToLocal(pos));
-            
             skeleton.bones.push(bone);
             parent = bone;
           }
+        }
       }
+       pos = new Vector3();
+       pos_mm = new Vector3();
+      // "target"
+      const targetBone = new Bone();
+      targetBone.name = "target";
+      // targetBone.position.copy(target_xyz);
+      // parent.add( targetBone );
+      // skeleton.bones.push( targetBone );
 
-        return skeleton;
-      }
+
+      parent.add(targetBone);
+      // pos_mm = (
+      //   pos.y * 0.8 - 8.8,
+      //   pos.z * 0.48 + 0.01,
+      //   pos.x * 0.8 - 2.4
+      // );
+      parent.lookAt(pos);
+
+      parent.updateMatrixWorld();  // crucial for worldToLocal!
+      targetBone.position.copy(targetBone.worldToLocal(pos));
+      skeleton.bones.push(targetBone);
+      parent = targetBone;
+
+      return skeleton;
     }
   };
 
@@ -307,7 +335,7 @@ export class LoadMoveRobot {
       
       let skeleton = this.createSkeleton();
       var bones = skeleton.bones;
-      console.log(skeleton);
+
       // Create a dummy geometry and material for the skinned mesh
       var geometry = new BoxGeometry(1, 1, 1);
       var material = new MeshBasicMaterial({color: 0xffffff});
@@ -317,17 +345,44 @@ export class LoadMoveRobot {
       
       mesh.add( bones[ 0 ] ); // "root" bone
       mesh.bind( skeleton );
-        
-      var solver = new CCDIKSolver(skeleton.bones);
+      
+      const iks = [
+        {
+          target: 8, // "lego target"
+          effector: 7, // "gripper_r_base"
+          links: [ 
+            { index: 6 }, // yumi_link_7_r
+            { index: 5 }, // "yumi_link_6_r"
+            { index: 4 }, // "yumi_link_5_r"
+            { index: 3 }, // "yumi_link_4_r"
+            { index: 2 }, // "yumi_link_3_r"
+            { index: 1 }, // "yumi_link_2_r"
+            { index: 0 } ] // "yumi_link_1_r"
+        }
+      ];
+
+      this.iksolver = new CCDIKSolver(mesh, iks);
+      
+      const ccdikhelper = new CCDIKHelper( mesh, iks, 0.25 );
+			this.scene.add( ccdikhelper );
       
       // Define the target position and orientation for the end effector
-      var targetPosition = target_xyz;
+      // var targetPosition = target_xyz;
       // var targetOrientation = new Quaternion();
-      
-      solver.update(bones[ bones.length-1 ], targetPosition);
-      
+    //   mesh.skeleton.bones
+		// 			.filter( ( bone ) => bone.name === 'target' )
+		// 			.forEach( function ( bone ) {
+
+		// 				bone.position.copy(bone.worldToLocal(target_xyz));
+
+		// } );
+
+    // this.iksolver.update(target_xyz);
+    // const targetValues = this.iksolver.ikJoints.map(joint => joint.target);
+    //   console.log(targetValues)
       // Update the global matrices of the bones
-      skeleton.update();
+      // skeleton.update();
+      // return solver;
     }
   }
 }
