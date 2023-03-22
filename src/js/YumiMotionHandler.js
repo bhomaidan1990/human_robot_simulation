@@ -1,19 +1,32 @@
 import { Tween, Easing } from "@tweenjs/tween.js";
 import { ColladaLoader } from "three/examples/jsm/loaders/ColladaLoader.js";
 import yumi_path from "../assets/dae/yumi.dae";
-import { CCDIKSolver, CCDIKHelper  } from "three/examples/jsm/animation/CCDIKSolver.js";
-import { Vector3, Bone, Skeleton, SkinnedMesh, MeshBasicMaterial, BoxGeometry, Quaternion, Object3D, SkeletonHelper } from "three";
+import {
+  CCDIKSolver,
+  CCDIKHelper,
+} from "three/examples/jsm/animation/CCDIKSolver.js";
+import {
+  Vector3,
+  Bone,
+  Skeleton,
+  SkinnedMesh,
+  MeshBasicMaterial,
+  BoxGeometry,
+  Quaternion,
+  Object3D,
+  SkeletonHelper,
+} from "three";
 
 class YuMiIKSolver {
   /**
    * @class: YuMiIKSolver, to get the joint values from the Carteian Pose.
-   * @param {*} kinematics 
+   * @param {*} kinematics
    */
   constructor(yumi) {
     this.yumi = yumi;
     this.mesh = null;
     this.iks = null;
-    
+
     /**
      * TODO: to fix solver parameters
      */
@@ -24,15 +37,13 @@ class YuMiIKSolver {
     /**
      * TODO: this function implementation.
      * https://threejs.org/docs/#examples/en/animations/CCDIKSolver
-     */    
-
+     */
     /**
      * TODO: get IKs like in example
      */
   };
 
   getJntVals = (xyz_pos) => {
-    
     // this.solver = new CCDIKSolver(this.yumi, this.skeleton);
 
     /**
@@ -49,19 +60,17 @@ export class LoadMoveRobot {
    * @class: LoadMoveRobot, to load and move YuMi Avatar
    * @param {*} scene
    */
-  constructor(scene, iksolver) {
+  constructor(scene) {
     this.scene = scene;
-    this.iksolver = iksolver;
     this.yumi;
     this.kinematics;
     this.duration = 1000;
     this.target = null;
     this.tweenParameters = {};
 
-    this.geometry = []; this.material = [];
     this.skeleton;
 
-    this.joints = {
+    this.joint_names = {
       left: [
         "yumi_joint_1_l",
         "yumi_joint_2_l",
@@ -97,14 +106,56 @@ export class LoadMoveRobot {
         "yumi_joint_7_r",
       ],
     };
+
     this.end_effector = {
-      left:  ["gripper_l_joint", "gripper_l_joint_m"],
+      left: ["gripper_l_joint", "gripper_l_joint_m"],
       right: ["gripper_r_joint", "gripper_r_joint_m"],
       both: [
         "gripper_l_joint",
         "gripper_l_joint_m",
         "gripper_r_joint",
         "gripper_r_joint_m",
+      ],
+    };
+
+    this.link_names = {
+      left: [
+        "yumi_link_1_l",
+        "yumi_link_2_l",
+        "yumi_link_3_l",
+        "yumi_link_4_l",
+        "yumi_link_5_l",
+        "yumi_link_6_l",
+        "yumi_link_7_l",
+        "gripper_l_base",
+      ],
+      right: [
+        "yumi_link_1_r",
+        "yumi_link_2_r",
+        "yumi_link_3_r",
+        "yumi_link_4_r",
+        "yumi_link_5_r",
+        "yumi_link_6_r",
+        "yumi_link_7_r",
+        "gripper_r_base",
+      ],
+      both: [
+        "yumi_link_1_l",
+        "yumi_link_2_l",
+        "yumi_link_3_l",
+        "yumi_link_4_l",
+        "yumi_link_5_l",
+        "yumi_link_6_l",
+        "yumi_link_7_l",
+        "yumi_link_1_r",
+        "yumi_link_2_r",
+        "yumi_link_3_r",
+        "yumi_link_4_r",
+        "yumi_link_5_r",
+        "yumi_link_6_r",
+        "yumi_link_7_r",
+        "gripper_l_base",
+        "gripper_r_base",
       ],
     };
     this.links = [];
@@ -120,11 +171,9 @@ export class LoadMoveRobot {
         if (child.isMesh) {
           // model does not have normals
           child.material.flatShading = true;
-          this.geometry.push(child.geometry);
-          this.material.push(child.material);
         }
-        if (child.isGroup){
-          this.links.push(child.name);
+        if (child.isGroup && this.link_names["both"].includes(child.name)) {
+          this.links.push(child);
         }
       });
       this.yumi.position.set(0.0, 0.0, -6.0);
@@ -133,18 +182,15 @@ export class LoadMoveRobot {
 
       this.yumi.updateMatrix();
       this.kinematics = collada.kinematics;
-      console.log(this.kinematics)
+      console.log(this.kinematics);
       // Add the COLLADA
       this.scene.add(this.yumi);
-      // this.moveJointValues("left"); 
-      // this.moveXYZValues("right", this.xyz_pos);
-      // this.controlGripper("right", 2);
     });
   };
 
   moveXYZValues = (arm, target_xyz) => {
     /*************************************************************
-     * @function: moveXYZValues, 
+     * @function: moveXYZValues,
      * ---
      * Parameters:
      * @param: arm, String, 'left', or 'right'.
@@ -154,14 +200,18 @@ export class LoadMoveRobot {
       /**
        * TODO: target object is undefined in the recursive calls!
        * It will be nice to replace setTimeout by a Promise.
-      */
-     setTimeout(this.moveXYZValues.bind(null, arm, target_xyz), 3000);
-    } else{
+       */
+      setTimeout(this.moveXYZValues.bind(null, arm, target_xyz), 3000);
+    } else {
       // this.getSkeleton(target_xyz);
-      // const IKSolver_ = new YuMiIKSolver(this.geometry, this.material, this.skeleton);
+      const IKSolver_ = new YuMiIKSolver(
+        this.geometry,
+        this.material,
+        this.skeleton
+      );
 
-      // let jnts = IKSolver_.getJntVals(target_xyz);
-      this.runik(target_xyz);
+      let jnts = IKSolver_.getJntVals(target_xyz);
+      // this.runik(target_xyz);
       /**
        * TODO: to add conditions and repeat this call for the other arm in
        * case of 'both' arms ar selected
@@ -190,7 +240,7 @@ export class LoadMoveRobot {
        */
       setTimeout(this.moveJointValues.bind(null, arm, target), 3000);
     } else {
-      this.joints[arm].forEach((joint) => {
+      this.joint_names[arm].forEach((joint) => {
         if (!this.kinematics.joints[joint].static) {
           const old = this.tweenParameters[joint];
           const position = old ? old : this.kinematics.getJointValue(joint);
@@ -201,7 +251,7 @@ export class LoadMoveRobot {
         .to(this.target, this.duration)
         .easing(Easing.Quadratic.Out)
         .onUpdate((object) => {
-          this.joints[arm].forEach((joint) => {
+          this.joint_names[arm].forEach((joint) => {
             if (!this.kinematics.joints[joint].static) {
               this.kinematics.setJointValue(joint, object[joint]);
             }
@@ -262,21 +312,21 @@ export class LoadMoveRobot {
        * It will be nice to replace setTimeout by a Promise.
        */
       setTimeout(this.createSkeleton.bind(null), 3000);
-    } else{
+    } else {
       //rocksi
       let pos = new Vector3();
       let pos_mm = new Vector3();
       let parent = new Bone();
       var skeleton = new Skeleton();
-          
-      console.log(this.yumi)
-      for (var i = 2; i < this.links.length; i++){
-        if (this.links[i].includes("_r")){
+
+      console.log(this.yumi);
+      for (var i = 2; i < this.links.length; i++) {
+        if (this.links[i].includes("_r")) {
           let myLink = this.links[i];
           let link = this.yumi.getObjectByName(myLink);
-          if (link != undefined){
+          if (link != undefined) {
             link.getWorldPosition(pos);
-            console.log(link)
+            console.log(link);
             // pos_mm = (
             //   pos.y * 0.8 - 8.8,
             //   pos.z * 0.48 + 0.01,
@@ -287,22 +337,21 @@ export class LoadMoveRobot {
             bone.robotJoint = myLink.replace("link", "joint");
             parent.add(bone);
             parent.lookAt(pos);
-            parent.updateMatrixWorld();  // crucial for worldToLocal!
+            parent.updateMatrixWorld(); // crucial for worldToLocal!
             bone.position.copy(bone.worldToLocal(pos));
             skeleton.bones.push(bone);
             parent = bone;
           }
         }
       }
-       pos = new Vector3();
-       pos_mm = new Vector3();
+      pos = new Vector3();
+      pos_mm = new Vector3();
       // "target"
       const targetBone = new Bone();
       targetBone.name = "target";
       // targetBone.position.copy(target_xyz);
       // parent.add( targetBone );
       // skeleton.bones.push( targetBone );
-
 
       parent.add(targetBone);
       // pos_mm = (
@@ -312,7 +361,7 @@ export class LoadMoveRobot {
       // );
       parent.lookAt(pos);
 
-      parent.updateMatrixWorld();  // crucial for worldToLocal!
+      parent.updateMatrixWorld(); // crucial for worldToLocal!
       targetBone.position.copy(targetBone.worldToLocal(pos));
       skeleton.bones.push(targetBone);
       parent = targetBone;
@@ -321,73 +370,67 @@ export class LoadMoveRobot {
     }
   };
 
-  runik = (target_xyz) =>{
+  runik = (target_xyz) => {
     if (this.yumi === undefined) {
       /**
        * TODO: target object is undefined in the recursive calls!
        * It will be nice to replace setTimeout by a Promise.
        */
       setTimeout(this.runik.bind(null, target_xyz), 3000);
-    } else{
-
+    } else {
       // Find the skinned mesh corresponding to the end effector
-      
-      
+
       let skeleton = this.createSkeleton();
       var bones = skeleton.bones;
 
       // Create a dummy geometry and material for the skinned mesh
       var geometry = new BoxGeometry(1, 1, 1);
-      var material = new MeshBasicMaterial({color: 0xffffff});
+      var material = new MeshBasicMaterial({ color: 0xffffff });
 
       // Create the skinned mesh and bind the skeleton to it
       var mesh = new SkinnedMesh(geometry, material);
-      
-      mesh.add( bones[ 0 ] ); // "root" bone
-      mesh.bind( skeleton );
-      
+
+      mesh.add(bones[0]); // "root" bone
+      mesh.bind(skeleton);
+
       const iks = [
         {
           target: 8, // "lego target"
           effector: 7, // "gripper_r_base"
-          links: [ 
+          links: [
             { index: 6 }, // yumi_link_7_r
             { index: 5 }, // "yumi_link_6_r"
             { index: 4 }, // "yumi_link_5_r"
             { index: 3 }, // "yumi_link_4_r"
             { index: 2 }, // "yumi_link_3_r"
             { index: 1 }, // "yumi_link_2_r"
-            { index: 0 } ] // "yumi_link_1_r"
-        }
+            { index: 0 },
+          ], // "yumi_link_1_r"
+        },
       ];
 
       this.iksolver = new CCDIKSolver(mesh, iks);
-      
-      const ccdikhelper = new CCDIKHelper( mesh, iks, 0.25 );
-			this.scene.add( ccdikhelper );
-      
+
+      const ccdikhelper = new CCDIKHelper(mesh, iks, 0.25);
+      this.scene.add(ccdikhelper);
+
       // Define the target position and orientation for the end effector
       // var targetPosition = target_xyz;
       // var targetOrientation = new Quaternion();
-    //   mesh.skeleton.bones
-		// 			.filter( ( bone ) => bone.name === 'target' )
-		// 			.forEach( function ( bone ) {
+      //   mesh.skeleton.bones
+      // 			.filter( ( bone ) => bone.name === 'target' )
+      // 			.forEach( function ( bone ) {
 
-		// 				bone.position.copy(bone.worldToLocal(target_xyz));
+      // 				bone.position.copy(bone.worldToLocal(target_xyz));
 
-		// } );
+      // } );
 
-    // this.iksolver.update(target_xyz);
-    // const targetValues = this.iksolver.ikJoints.map(joint => joint.target);
-    //   console.log(targetValues)
+      // this.iksolver.update(target_xyz);
+      // const targetValues = this.iksolver.ikJoints.map(joint => joint.target);
+      //   console.log(targetValues)
       // Update the global matrices of the bones
       // skeleton.update();
       // return solver;
     }
-  }
+  };
 }
-
-
-
-
-
