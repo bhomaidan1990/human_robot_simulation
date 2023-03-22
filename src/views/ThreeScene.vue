@@ -33,8 +33,6 @@ export default {
     animate(){
       requestAnimationFrame( this.animate );
       this.renderer.render(this.scene, this.camera);
-      // this.iksolver?.update();
-      // console.log(this.iksolver)
       update();
     },
 
@@ -44,7 +42,6 @@ export default {
       this.renderer = sceneCreator_.getRenderer();
       this.scene = sceneCreator_.getScene();
       this.camera = sceneCreator_.getCamera();
-      this.iksolver;
 
       // add base and lego
       createBase(this.scene);
@@ -52,7 +49,6 @@ export default {
       const lego_pos = new Vector3(0, 0, 0);
       const create_lego = new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
       
-      console.log(create_lego.getNewLegoPosition());
       // load yumi
       let target_position = {
         gripper_l_joint: 0.0125,      // 0.0 --> 0.025    , Prismatic
@@ -75,10 +71,10 @@ export default {
         yumi_joint_7_r: -135.0           // -168.0 --> 168.0 , Revolute
       };
 
-      const LMR_ = new LoadMoveRobot(this.scene, this.iksolver);
-      LMR_.moveXYZValues('right', create_lego.getNewLegoPosition());
-      this.iksolver = LMR_.iksolver;
-      // LMR_.moveJointValues('left', target_position);
+      const LMR_ = new LoadMoveRobot(this.scene);
+      // LMR_.moveXYZValues('right', create_lego.getNewLegoPosition());
+
+      LMR_.moveJointValues('left', target_position);
 
       this.animate();
     },
