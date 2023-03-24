@@ -72,9 +72,9 @@ export default {
       };
 
       const LMR_ = new LoadMoveRobot(this.scene);
-      // LMR_.moveXYZValues('right', create_lego.getNewLegoPosition());
+      LMR_.moveXYZValues('right', lego_pos);
 
-      LMR_.moveJointValues('left', target_position);
+      // LMR_.moveJointValues('left', target_position);
 
       this.animate();
     },
