@@ -7,7 +7,7 @@ import {
 export class YuMiSkeletonBuilder {
     /**
      * @class: YuMiSkeletonBuilder, to build the skeleton of YuMi from the links/joints
-     * @param {*} kinematics
+     * @param {*} links
      */
     constructor(links) {
       this.links = links;
@@ -20,15 +20,16 @@ export class YuMiSkeletonBuilder {
          * https://github.com/ndahn/Rocksi
          */
 
-        var skeleton = new Skeleton();
-        let root = new Bone();
-        let parent = root;
+        let parent = new Bone();
         let pos = new Vector3();
+        let bones = [];
 
-        for (var i = 0; i < this.links.length; i++) {
+        for (let i = 0; i < this.links.length; i++) {
             let link = this.links[i];
+            
             if (link.name.includes("_r")) {
                 link.getWorldPosition(pos);
+                // console.log(link.name, pos);
                 
                 let bone = new Bone();
                 bone.name = link.name;
@@ -42,12 +43,15 @@ export class YuMiSkeletonBuilder {
                 parent.lookAt(pos);
                 parent.updateMatrixWorld(); // crucial for worldToLocal!
                 bone.position.copy(bone.worldToLocal(pos));
-                skeleton.bones.push(bone);
+                console.log(link.name, bone.position);
+                bones.push(bone);
                 parent = bone;
-            }
+                // if (link.name.includes("2")) 
+                //     break;
+            } 
         }
-
-        return skeleton;
+        
+        return new Skeleton(bones);
         
       };
   }

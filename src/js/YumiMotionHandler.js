@@ -3,7 +3,9 @@ import { ColladaLoader } from "three/examples/jsm/loaders/ColladaLoader.js";
 import yumi_path from "../assets/dae/yumi.dae";
 import {IKSolver} from "../js/IKSolver.js";
 import {YuMiSkeletonBuilder} from "../js/YuMiSkeletonBuilder.js";
-
+import {
+  SkeletonHelper
+} from "three";
 
 
 export class LoadMoveRobot {
@@ -160,12 +162,16 @@ export class LoadMoveRobot {
 
       const YuMiSkeletonBuilder_ = new YuMiSkeletonBuilder(this.links);
       this.skeleton = YuMiSkeletonBuilder_.createSkeleton();
-
-      // const IKSolver_ = new IKSolver(
-      //                       this.scene,
-      //                       this.skeleton
-      //                     );
+      console.log(this.skeleton)
       
+      const IKSolver_ = new IKSolver(
+        this.scene,
+        this.skeleton
+        );
+        
+        const skeletonHelper = new SkeletonHelper(this.skeleton.bones[0]);
+          skeletonHelper.visible = true;
+          this.scene.add(skeletonHelper);
 
       /**
        * TODO: to add conditions and repeat this call for the other arm in

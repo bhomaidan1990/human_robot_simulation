@@ -17,7 +17,8 @@ import {
 export class IKSolver {
     /**
      * @class: IKSolver, to pass the xyz position + the kinematics and then to obtain the corresponding joint values
-     * @param {*} kinematics
+     * @param {*} scene
+     * @param {*} skeleton
      */
     constructor(scene, skeleton) {
         this.scene = scene;
@@ -28,7 +29,8 @@ export class IKSolver {
       this.solve();
     }
   
-    solve = (xyz_pos) => {
+    // solve = (xyz_pos) => {
+    solve = () => {
       /**
        * TODO: this function implementation.
        * https://threejs.org/docs/#examples/en/animations/CCDIKSolver
@@ -37,18 +39,19 @@ export class IKSolver {
       
         // Find the skinned mesh corresponding to the end effector
         var bones = this.skeleton.bones;
+        console.log(bones)
         var meshes = [];
 
         // create skinned mesh for every mesh of every bone
         bones.forEach(bone => {
-            var mesh = new SkinnedMesh(bone.mesh.geometry, bone.mesh.material);
-            mesh.add(bone);
-            mesh.bind(this.skeleton);
+            let mesh = new SkinnedMesh(bone.mesh.geometry, bone.mesh.material);
+            // mesh.add(bone);
+            // mesh.bind(this.skeleton);
             meshes.push(mesh);
         });
   
-        // mesh.add(bones[0]); // "root" bone
-        // mesh.bind(this.skeleton);
+        meshes[0].add(bones[0]); // "root" bone
+        meshes[0].bind(this.skeleton);
   
         const iks = [
           {
@@ -66,11 +69,15 @@ export class IKSolver {
           },
         ];
   
-        this.iksolver = new CCDIKSolver(meshes[0], iks);
+        // var iksolver = new CCDIKSolver(meshes[0], iks);
+        console.log(meshes[0]);
+        // this.iksolver = new CCDIKSolver(meshes[0]);
   
-        const ccdikhelper = new CCDIKHelper(meshes[0], iks, 0.25);
-        this.scene.add(ccdikhelper);
+        // const ccdikhelper = new CCDIKHelper(meshes[0], iks, 0.25);
+        // this.scene.add(ccdikhelper);
   
+
+        
         // Define the target position and orientation for the end effector
         // var targetPosition = target_xyz;
         // var targetOrientation = new Quaternion();
@@ -88,7 +95,9 @@ export class IKSolver {
         // Update the global matrices of the bones
         // skeleton.update();
         // return solver;
-      
+
+
+      // return iksolver;
     };
   
     getJntVals = (xyz_pos) => {
