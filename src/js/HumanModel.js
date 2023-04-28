@@ -84,13 +84,13 @@ export class HumanModel {
      setTimeout(this.moveJoint.bind(null, mouse, joint, degreeLimit), 3000);
     }
     else{
-      let degrees = this.getMouseDegrees(mouse.x, mouse.y, degreeLimit);
+      // let degrees = this.getMouseDegrees(mouse.x, mouse.y, degreeLimit);
 
       // this.waist.rotation.x = MathUtils.degToRad(20);
 
-      this.leftArm.rotation.y = MathUtils.degToRad(degrees.x);
-      this.leftArm.rotation.x = MathUtils.degToRad(degrees.y);
-      // this.leftArm.rotation.z = MathUtils.degToRad(degrees.z);
+      this.leftArm.rotation.y = MathUtils.degToRad(90);
+      this.leftArm.rotation.x = MathUtils.degToRad(90);
+      this.leftArm.rotation.z = MathUtils.degToRad(90);
 
     }
   }
