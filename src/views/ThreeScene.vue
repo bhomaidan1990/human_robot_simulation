@@ -74,7 +74,15 @@ export default {
       const LMR_ = new LoadMoveRobot(this.scene);
       LMR_.moveXYZValues('right', lego_pos);
 
+      // TODO: add subscriber to joint_states (change to degree from radians)
+      // TODO: call callback function here 
+      // like https://gricad-gitlab.univ-grenoble-alpes.fr/pacbot_group/GUI_pacbot/-/blob/main/src/js/VisionInterface.js#L131
       // LMR_.moveJointValues('left', target_position);
+      // add this function in the callback and pass the joint states values to this function 
+      // import https://gricad-gitlab.univ-grenoble-alpes.fr/pacbot_group/GUI_pacbot/-/blob/main/src/js/ROSInterface.js
+      // to project and import rosLib
+      // play rosbag http://wiki.ros.org/rosbag/Commandline
+      
 
       this.animate();
     },
