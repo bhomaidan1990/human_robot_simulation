@@ -15,11 +15,12 @@ export class LoadMoveRobot {
    */
   constructor(scene) {
     this.scene = scene;
-    this.yumi;
-    this.kinematics;
+    this.yumi = null;
+    this.kinematics = null;
     this.duration = 1000;
     this.target = null;
     this.tweenParameters = {};
+    this.modelLoaded = false;
 
     this.skeleton;
 
@@ -116,30 +117,39 @@ export class LoadMoveRobot {
     this.loadRobot();
   }
 
-  loadRobot = () => {
-    const loader = new ColladaLoader();
-    loader.load(yumi_path, (collada) => {
-      this.yumi = collada.scene;
-      this.yumi.traverse((child) => {
-        if (child.isMesh) {
-          // model does not have normals
-          child.material.flatShading = true;
-        }
-        if (child.isGroup && this.link_names["both"].includes(child.name)) {
-          this.links.push(child);
-        }
-      });
-      this.yumi.position.set(0.0, 0.0, -6.0);
-      this.yumi.rotation.set(-Math.PI / 2, 0.0, -Math.PI / 2);
-      this.yumi.scale.set(20, 20, 20);
+  loadRobot() {
+    /***********************************************************************
+     * @function: Load the robot using a promise
+     ***********************************************************************/
+    return new Promise((resolve, reject)=>{
+      const loader = new ColladaLoader();
+      loader.load(yumi_path, (collada) => {
+        this.yumi = collada.scene;
+        this.modelLoaded = true;
 
-      this.yumi.updateMatrix();
-      this.kinematics = collada.kinematics;
-      console.log(this.kinematics);
-      // Add the COLLADA
-      this.scene.add(this.yumi);
+        this.yumi.traverse((child) => {
+          if (child.isMesh) {
+            // model does not have normals
+            child.material.flatShading = true;
+          }
+          if (child.isGroup && this.link_names["both"].includes(child.name)) {
+            this.links.push(child);
+          }
+        });
+        this.yumi.position.set(0.0, 0.0, -6.0);
+        this.yumi.rotation.set(-Math.PI / 2, 0.0, -Math.PI / 2);
+        this.yumi.scale.set(20, 20, 20);
+    
+        this.yumi.updateMatrix();
+        this.kinematics = collada.kinematics;
+        console.log(this.kinematics);
+        // Add the COLLADA
+        this.scene.add(this.yumi);
+
+        resolve(this.yumi);
+      }, undefined, reject);
     });
-  };
+  }
 
   moveXYZValues = (arm, target_xyz) => {
     /*************************************************************
@@ -180,46 +190,58 @@ export class LoadMoveRobot {
       // this.moveJointValues(arm, jnts);
     }
   };
+  
+  async waitForModel() {
+    /***********************************************************************
+     * @function: Wait till yumi is loaded to perform other functions
+     ***********************************************************************/
+    if (!this.modelLoaded) {
+      await new Promise(resolve => {
+        const checkModelLoaded = () => {
+          if (this.modelLoaded) {
+            resolve();
+          } else {
+            requestAnimationFrame(checkModelLoaded);
+          }
+        };
+
+        checkModelLoaded();
+      });
+    }
+  }
 
   moveJointValues = (arm, target) => {
     /***********************************************************************
-     * @function: moveJointValues, to Open, Close, or Move YuMi Grippers.
+     * @function: moveJointValues, to move the joints of the yumi
      * ---
      * Parameters:
      * @param: arm, String, 'left', 'right', or 'both'.
-     * @param: act_idx, Number, 1: Grip_In, 2: Grip_Out, 3: Move_To val.
-     * @param: val, Number, should be between the limits [0.0 - 0.025]
+     * @param: target, object, containing degree that each joint would move
      ***********************************************************************/
-    if (target !== undefined) {
-      this.target = target;
-    }
 
-    if (this.kinematics === undefined) {
-      /**
-       * TODO: target object is undefined in the recursive calls!
-       * It will be nice to replace setTimeout by a Promise.
-       */
-      setTimeout(this.moveJointValues.bind(null, arm, target), 3000);
-    } else {
-      this.joint_names[arm].forEach((joint) => {
-        if (!this.kinematics.joints[joint].static) {
-          const old = this.tweenParameters[joint];
-          const position = old ? old : this.kinematics.getJointValue(joint);
-          this.tweenParameters[joint] = position;
+    if (this.yumi) {
+        if (target !== undefined) {
+          this.target = target;
         }
-      });
-      this.kinematicsTween = new Tween(this.tweenParameters)
-        .to(this.target, this.duration)
-        .easing(Easing.Quadratic.Out)
-        .onUpdate((object) => {
-          this.joint_names[arm].forEach((joint) => {
-            if (!this.kinematics.joints[joint].static) {
-              this.kinematics.setJointValue(joint, object[joint]);
-            }
-          });
-        })
-        .start();
-    }
+        this.joint_names[arm].forEach((joint) => {
+          if (!this.kinematics.joints[joint].static) {
+            const old = this.tweenParameters[joint];
+            const position = old ? old : this.kinematics.getJointValue(joint);
+            this.tweenParameters[joint] = position;
+          }
+        });
+        this.kinematicsTween = new Tween(this.tweenParameters)
+          .to(this.target, this.duration)
+          .easing(Easing.Quadratic.Out)
+          .onUpdate((object) => {
+            this.joint_names[arm].forEach((joint) => {
+              if (!this.kinematics.joints[joint].static) {
+                this.kinematics.setJointValue(joint, object[joint]);
+              }
+            });
+          })
+          .start();
+      }
   };
 
   controlGripper = (arm, act_idx, val = null) => {

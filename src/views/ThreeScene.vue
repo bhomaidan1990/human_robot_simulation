@@ -9,7 +9,7 @@
 
 <script lang="js">
 
-import { Vector3 } from "three";
+import { Vector3, Group } from "three";
 import { update } from "@tweenjs/tween.js";
 import SceneCreator from "../js/SceneCreator.js";
 import SceneControls from "../components/SceneControls.vue";
@@ -17,6 +17,8 @@ import CreateLego from "../js/LegoCreator.js";
 import { createBase } from "../js/ModelCreator.js";
 import { LoadMoveRobot } from "../js/YumiMotionHandler.js";
 import { store } from "../js/store";
+// import { ROSInterface } from "../js/ROSInterface.js";
+import { HumanModel } from "../js/HumanModel.js";
 
 export default {
   name: "ThreeScene",
@@ -42,10 +44,11 @@ export default {
       this.renderer = sceneCreator_.getRenderer();
       this.scene = sceneCreator_.getScene();
       this.camera = sceneCreator_.getCamera();
+      // this.iface = new ROSInterface();
 
       // add base and lego
       createBase(this.scene);
-
+      // this.iface.subscriber('/lego_map', 'std_msgs/String', this.legoMapIface);
       const lego_pos = new Vector3(0, 0, 0);
       const create_lego = new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
       
@@ -72,19 +75,98 @@ export default {
       };
 
       const LMR_ = new LoadMoveRobot(this.scene);
-      LMR_.moveXYZValues('right', lego_pos);
+      const HM_ = new HumanModel(this.scene);
+
+      LMR_.waitForModel()
+        .then(() => {
+          LMR_.moveJointValues('left', target_position);
+          console.log('Robot moved successfully.');
+        })
+        .catch((error) => {
+          console.error('Error moving robot:', error);
+        });
+
+      HM_.waitForModel()
+        .then(() => {
+          HM_.moveJoint({ x: 500, y: 500 }, HM_.leftArm, 180);
+          console.log('Human moved successfully.');
+        })
+        .catch((error) => {
+          console.error('Error moving human:', error);
+        });
+
 
       // TODO: add subscriber to joint_states (change to degree from radians)
       // TODO: call callback function here 
       // like https://gricad-gitlab.univ-grenoble-alpes.fr/pacbot_group/GUI_pacbot/-/blob/main/src/js/VisionInterface.js#L131
-      // LMR_.moveJointValues('left', target_position);
+      
       // add this function in the callback and pass the joint states values to this function 
       // import https://gricad-gitlab.univ-grenoble-alpes.fr/pacbot_group/GUI_pacbot/-/blob/main/src/js/ROSInterface.js
       // to project and import rosLib
       // play rosbag http://wiki.ros.org/rosbag/Commandline
-      
+
+
+
+      // LMR_.waitForModel()
+      //   .then(() => {
+          // subscriber to joint_states and call callback function
+          // this.iface.subscriber('/yumi/rws/joint_states', 'std_msgs/String', LMR_, this.robotJointsIface);
+        // })
+        // .catch((error) => {
+        //   console.error('Error moving object:', error);
+        // });
 
       this.animate();
+    },
+
+    robotJointsIface(msg, LMR_) {
+      /***********************************************************************
+       * @function: Callback function to get rosbag data of robot joint and 
+       * move accordingly
+       ***********************************************************************/
+      const msg_obj = JSON.parse(msg);
+      let target_position = {};
+      for (let joint in msg_obj) {
+        // convert from radians to degrees
+        target_position[joint] = msg_obj[joint] * (180 / Math.PI);
+      }
+      LMR_.moveJointValues('left', target_position);
+    },
+
+    legoMapIface(msg) {
+      /***********************************************************************
+       * @function: Callback function to get rosbag data of lego map
+       ***********************************************************************/
+        if (this.old_model.localeCompare(msg) !== 0) {
+            this.old_model = msg;
+            this.scene.remove(this.assembly);
+            this.assembly = new Group();
+            this.assembly.name = "assembly";
+
+            const msg_obj = JSON.parse(msg);
+            // console.log(msg_obj);
+            for (let lego in msg_obj) {
+
+                if (msg_obj[lego]) {
+                    let lego_id = lego;
+                    let size = msg_obj[lego].length;
+                    let p_xx_yy = msg_obj[lego][0].split("_");
+                    let x = Number(p_xx_yy[1]);
+                    let y = Number(p_xx_yy[2]);
+                    let z = msg_obj[lego][size - 1] - 1;
+                    let c = lego[0];
+                    
+                    let rot = false;
+                    if (size === 4) {
+                        z = msg_obj[lego][size - 2] - 1;
+                        rot = msg_obj[lego][size - 1];
+                    }
+                    let lego_pos = new Vector3(x, y, z);
+                    new CreateLego(this.assembly, size, c, lego_id, lego_pos, rot)
+                }
+            }
+            this.scene.add(this.assembly);
+        }
     },
       
     resetCamera() {
