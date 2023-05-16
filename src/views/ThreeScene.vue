@@ -106,15 +106,25 @@ export default {
       // play rosbag http://wiki.ros.org/rosbag/Commandline
 
 
-
+      // subscribe to move robot based on joints from ROS bagfile
       // LMR_.waitForModel()
       //   .then(() => {
-          // subscriber to joint_states and call callback function
-          // this.iface.subscriber('/yumi/rws/joint_states', 'std_msgs/String', LMR_, this.robotJointsIface);
-        // })
-        // .catch((error) => {
-        //   console.error('Error moving object:', error);
-        // });
+        // subscriber to joint_states and call callback function
+        // this.iface.subscriber('/yumi/rws/joint_states', 'std_msgs/String', LMR_, this.robotJointsIface);
+      // })
+      // .catch((error) => {
+      //   console.error('Error moving object:', error);
+      // });
+
+      // subscribe to move human based on joints from ROS 
+      HM_.waitForModel()
+      .then(() => {
+        this.iface.subscriber('/pose', 'std_msgs/String', HM_, this.humanJointsIface);
+        console.log('Human moved successfully.');
+      })
+      .catch((error) => {
+        console.error('Error moving human:', error);
+      });
 
       this.animate();
     },
@@ -131,6 +141,15 @@ export default {
         target_position[joint] = msg_obj[joint] * (180 / Math.PI);
       }
       LMR_.moveJointValues('left', target_position);
+    },
+
+    humanJointsIface(msg, HM_) {
+      /***********************************************************************
+       * @function: Callback function to get rosbag data of human joint and 
+       * update data accordingly
+       ***********************************************************************/
+      const msg_obj = JSON.parse(msg);
+      HM_.update_data(msg_obj);
     },
 
     legoMapIface(msg) {
