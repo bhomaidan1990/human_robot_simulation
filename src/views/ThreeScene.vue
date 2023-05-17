@@ -77,23 +77,8 @@ export default {
       const LMR_ = new LoadMoveRobot(this.scene);
       const HM_ = new HumanModel(this.scene);
 
-      LMR_.waitForModel()
-        .then(() => {
-          LMR_.moveJointValues('left', target_position);
-          console.log('Robot moved successfully.');
-        })
-        .catch((error) => {
-          console.error('Error moving robot:', error);
-        });
-
-      HM_.waitForModel()
-        .then(() => {
-          HM_.moveJoint({ x: 500, y: 500 }, HM_.leftArm, 180);
-          console.log('Human moved successfully.');
-        })
-        .catch((error) => {
-          console.error('Error moving human:', error);
-        });
+      LMR_.moveJointValues('left', target_position);
+      HM_.moveJoint({ x: 500, y: 500 }, HM_.leftArm, 180);
 
 
       // TODO: add subscriber to joint_states (change to degree from radians)
@@ -107,24 +92,11 @@ export default {
 
 
       // subscribe to move robot based on joints from ROS bagfile
-      // LMR_.waitForModel()
-      //   .then(() => {
         // subscriber to joint_states and call callback function
         // this.iface.subscriber('/yumi/rws/joint_states', 'std_msgs/String', LMR_, this.robotJointsIface);
-      // })
-      // .catch((error) => {
-      //   console.error('Error moving object:', error);
-      // });
 
       // subscribe to move human based on joints from ROS 
-      HM_.waitForModel()
-      .then(() => {
-        this.iface.subscriber('/pose', 'std_msgs/String', HM_, this.humanJointsIface);
-        console.log('Human moved successfully.');
-      })
-      .catch((error) => {
-        console.error('Error moving human:', error);
-      });
+      //   this.iface.subscriber('/pose', 'std_msgs/String', HM_, this.humanJointsIface);
 
       this.animate();
     },

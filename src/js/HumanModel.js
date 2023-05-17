@@ -177,43 +177,52 @@ export class HumanModel {
   }
 
   moveJoint = (mouse, joint, degreeLimit) => {
-    if (this.model) {
+    this.waitForModel()
+        .then(() => {
 
-      this.leftArm.rotation.y = MathUtils.degToRad(90);
-      this.leftArm.rotation.x = MathUtils.degToRad(90);
-      this.leftArm.rotation.z = MathUtils.degToRad(90);
-
-    }
+            this.left_arm.rotation.y = MathUtils.degToRad(90);
+            this.left_arm.rotation.x = MathUtils.degToRad(90);
+            this.left_arm.rotation.z = MathUtils.degToRad(90);
+            console.log('Human moved successfully.');
+        })
+        .catch((error) => {
+          console.error('Error moving human:', error);
+        });
   }
 
   // TODO: check where to put the update function to update the movement of the limbs
   update_data(body_pose) {
- 
-        this.body_pose = body_pose;
-    
-        if (this.neck) {
-            // this.poseAngles(this.neck);
-        }
+    this.waitForModel()
+        .then(() => {
+            this.body_pose = body_pose;
+        
+            if (this.neck) {
+                // this.poseAngles(this.neck);
+            }
 
-        if (this.right_arm) {
-            this.poseAngles(this.right_arm);
-        }
-        if (this.right_fore_arm) {
-            this.poseAngles(this.right_fore_arm);
-        }
-        if (this.left_arm) {
-            this.poseAngles(this.left_arm);
-        }
-        if (this.left_fore_arm) {
-            this.poseAngles(this.left_fore_arm);
-        }
-        if (this.right_hand) {
-            this.poseAngles(this.right_hand);
-        }
-        if (this.left_hand) {
-            this.poseAngles(this.left_hand);
-        }
-   
+            if (this.right_arm) {
+                this.poseAngles(this.right_arm);
+            }
+            if (this.right_fore_arm) {
+                this.poseAngles(this.right_fore_arm);
+            }
+            if (this.left_arm) {
+                this.poseAngles(this.left_arm);
+            }
+            if (this.left_fore_arm) {
+                this.poseAngles(this.left_fore_arm);
+            }
+            if (this.right_hand) {
+                this.poseAngles(this.right_hand);
+            }
+            if (this.left_hand) {
+                this.poseAngles(this.left_hand);
+            }
+            console.log('Human moved successfully.');
+        })
+        .catch((error) => {
+          console.error('Error moving human:', error);
+        });
     }
 
     poseAngles(joint) {

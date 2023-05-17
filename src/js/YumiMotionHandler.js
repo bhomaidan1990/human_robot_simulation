@@ -219,7 +219,9 @@ export class LoadMoveRobot {
      * @param: target, object, containing degree that each joint would move
      ***********************************************************************/
 
-    if (this.yumi) {
+    // if (this.yumi) {
+    this.waitForModel()
+      .then(() => {
         if (target !== undefined) {
           this.target = target;
         }
@@ -241,7 +243,11 @@ export class LoadMoveRobot {
             });
           })
           .start();
-      }
+          console.log('Robot moved successfully.');
+    })
+    .catch((error) => {
+      console.error('Error moving robot:', error);
+    });
   };
 
   controlGripper = (arm, act_idx, val = null) => {
