@@ -78,7 +78,7 @@ export default {
       const HM_ = new HumanModel(this.scene);
 
       LMR_.moveJointValues('left', target_position);
-      HM_.moveJoint({ x: 500, y: 500 }, HM_.leftArm, 180);
+      HM_.moveJoint({ x: 500, y: 500 }, HM_.left_arm, 180);
 
 
       // TODO: add subscriber to joint_states (change to degree from radians)
