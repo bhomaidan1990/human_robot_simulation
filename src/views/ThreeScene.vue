@@ -50,55 +50,20 @@ export default {
 
       // add base and lego
       createBase(this.scene);
+
+      // subscribe to lego map to set the legos on map and call callback function
       this.iface.subscriber('/lego_map', 'std_msgs/String', this.legoMapIface);
-      // const lego_pos = new Vector3(0, 0, 0);
-      // const create_lego = new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
-      
-      // load yumi
-      let target_position = {
-        gripper_l_joint: 0.0125,      // 0.0 --> 0.025    , Prismatic
-        gripper_l_joint_m: 0.0125,    // 0.0 --> 0.025    , Prismatic
-        gripper_r_joint: 0.0125,      // 0.0 --> 0.025    , Prismatic
-        gripper_r_joint_m: 0.0125,    // 0.0 --> 0.025    , Prismatic
-        yumi_joint_1_l: 0.0,          // -168.5 --> 168.5 , Revolute
-        yumi_joint_1_r: 0.0,          // -168.5 --> 168.5 , Revolute
-        yumi_joint_2_l: -130.0,        // -143.5 --> 43.5  , Revolute
-        yumi_joint_2_r: -130.0,        // -143.5 --> 43.5  , Revolute
-        yumi_joint_3_l: 30,       // -123.5 --> 80.0  , Revolute
-        yumi_joint_3_r: 30,       // -123.5 --> 80.0  , Revolute
-        yumi_joint_4_l: 0.0,          // -290.0 --> 290.0 , Revolute
-        yumi_joint_4_r: 0.0,          // -290.0 --> 290.0 , Revolute
-        yumi_joint_5_l: 40.0,         // -88.0 --> 130.0  , Revolute
-        yumi_joint_5_r: 40.0,         // -88.0 --> 130.0  , Revolute
-        yumi_joint_6_l: 0.0,          // -229.0 --> 229.0 , Revolute
-        yumi_joint_6_r: 0.0,          // -229.0 --> 229.0 , Revolute
-        yumi_joint_7_l: 135.0,          // -168.0 --> 168.0 , Revolute
-        yumi_joint_7_r: -135.0           // -168.0 --> 168.0 , Revolute
-      };
 
       this.LMR_ = new LoadMoveRobot(this.scene);
-      const HM_ = new HumanModel(this.scene);
+      this.HM_ = new HumanModel(this.scene);
 
-      // LMR_.moveJointValues('left', target_position);
       // HM_.moveJoint({ x: 500, y: 500 }, HM_.left_arm, 180);
 
-
-      // TODO: add subscriber to joint_states (change to degree from radians)
-      // TODO: call callback function here 
-      // like https://gricad-gitlab.univ-grenoble-alpes.fr/pacbot_group/GUI_pacbot/-/blob/main/src/js/VisionInterface.js#L131
-      
-      // add this function in the callback and pass the joint states values to this function 
-      // import https://gricad-gitlab.univ-grenoble-alpes.fr/pacbot_group/GUI_pacbot/-/blob/main/src/js/ROSInterface.js
-      // to project and import rosLib
-      // play rosbag http://wiki.ros.org/rosbag/Commandline
-
-
-      // subscribe to move robot based on joints from ROS bagfile
-        // subscriber to joint_states and call callback function
-        this.iface.subscriber('/yumi/rws/joint_states', 'sensor_msgs/JointState', this.robotJointsIface);
+      // subscribe to joint_states and call callback function
+      this.iface.subscriber('/yumi/rws/joint_states', 'sensor_msgs/JointState', this.robotJointsIface);
 
       // subscribe to move human based on joints from ROS 
-      //   this.iface.subscriber('/pose', 'std_msgs/String', HM_, this.humanJointsIface);
+      //   this.iface.subscriber('/pose', 'std_msgs/String', this.humanJointsIface);
 
       this.animate();
     },
@@ -108,47 +73,34 @@ export default {
        * @function: Callback function to get rosbag data of robot joint and 
        * move accordingly
        ***********************************************************************/
-      // if (this.old_model_robot.localeCompare(msg) !== 0) {
-      //   this.old_model_robot = msg;
-        // console.log(this.old_model_robot);
-        // const msg_obj = JSON.parse(msg);
-        console.log(msg);
-
-        let target_position = {};
-        this.old_model_robot = false;
-        for (let i = 0; i < msg.name.length; i++) { 
-          let name = "";
-          if (msg.name[i].match(/\d+/) != null){
-            this.old_model_robot = true;
-            let num = parseInt(msg.name[i].match(/\d+/)[0]);
-            if (msg.name[i].includes('robr')){
-              name = 'yumi_joint_'+num+'_r';
-            } else{
-              name = 'yumi_joint_'+num+'_l';
-            }
-            target_position[name] = msg.position[i] * (180 / Math.PI);
+      // TODO: check if angles of the joint are correct (if the robot is moving naturally)
+      let target_position = {};
+      this.old_model_robot = false;
+      for (let i = 0; i < msg.name.length; i++) { 
+        let name = "";
+        if (msg.name[i].match(/\d+/) != null){
+          this.old_model_robot = true;
+          let num = parseInt(msg.name[i].match(/\d+/)[0]);
+          if (msg.name[i].includes('robr')){
+            name = 'yumi_joint_'+num+'_r';
+          } else{
+            name = 'yumi_joint_'+num+'_l';
           }
+          target_position[name] = msg.position[i] * (180 / Math.PI); //change angles from radians to degrees
         }
-        if (this.old_model_robot){
-          console.log(target_position)
-          this.LMR_.moveJointValues('both', target_position);
-
-        }
-        // for (let joint in msg_obj) {
-        //   // convert from radians to degrees
-        //   target_position[joint] = msg_obj[joint] * (180 / Math.PI);
-        // }
-      // }
-
+      }
+      if (this.old_model_robot){
+        this.LMR_.moveJointValues('both', target_position);
+      }
     },
 
-    humanJointsIface(msg, HM_) {
+    humanJointsIface(msg) {
       /***********************************************************************
        * @function: Callback function to get rosbag data of human joint and 
        * update data accordingly
        ***********************************************************************/
       const msg_obj = JSON.parse(msg);
-      HM_.update_data(msg_obj);
+      this.HM_.update_data(msg_obj);
     },
 
     legoMapIface(msg) {

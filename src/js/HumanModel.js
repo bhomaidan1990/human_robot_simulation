@@ -235,16 +235,16 @@ export class HumanModel {
          ***********************************************************************/
         if (this.body_pose.length == 0) return;
         //TODO: check how to get x, y, z values 
-        const pose_left_shoulder = new Vector3(this.body_pose[11].slice(0, 3)[0], -this.body_pose[11].slice(0, 3)[1], -this.body_pose[11].slice(0, 3)[2]);
-        const pose_right_shoulder = new Vector3(this.body_pose[12].slice(0, 3)[0], -this.body_pose[12].slice(0, 3)[1], -this.body_pose[12].slice(0, 3)[2]);
-        const pose_left_elbow = new Vector3(this.body_pose[13].slice(0, 3)[0], -this.body_pose[13].slice(0, 3)[1], -this.body_pose[13].slice(0, 3)[2]);
-        const pose_right_elbow = new Vector3(this.body_pose[14].slice(0, 3)[0], -this.body_pose[14].slice(0, 3)[1], -this.body_pose[14].slice(0, 3)[2]);
-        const pose_left_hand = new Vector3(this.body_pose[15].slice(0, 3)[0], -this.body_pose[15].slice(0, 3)[1], -this.body_pose[15].slice(0, 3)[2]);
-        const pose_right_hand = new Vector3(this.body_pose[16].slice(0, 3)[0], -this.body_pose[16].slice(0, 3)[1], -this.body_pose[16].slice(0, 3)[2]);
-        const pose_left_hand_thumb_4 = new Vector3(this.body_pose[21].slice(0, 3)[0], -this.body_pose[21].slice(0, 3)[1], -this.body_pose[21].slice(0, 3)[2]);
-        const pose_right_hand_thumb_4 = new Vector3(this.body_pose[22].slice(0, 3)[0], -this.body_pose[22].slice(0, 3)[1], -this.body_pose[22].slice(0, 3)[2]);
-        const pose_left_hip = new Vector3(this.body_pose[23].slice(0, 3)[0], -this.body_pose[23].slice(0, 3)[1], -this.body_pose[23].slice(0, 3)[2]);
-        const pose_right_hip = new Vector3(this.body_pose[24].slice(0, 3)[0], -this.body_pose[24].slice(0, 3)[1], -this.body_pose[24].slice(0, 3)[2]);
+        const pose_left_shoulder = new Vector3(this.body_pose[11][0], -this.body_pose[11][1], -this.body_pose[11][2]);
+        const pose_right_shoulder = new Vector3(this.body_pose[12][0], -this.body_pose[12][1], -this.body_pose[12][2]);
+        const pose_left_elbow = new Vector3(this.body_pose[13][0], -this.body_pose[13][1], -this.body_pose[13][2]);
+        const pose_right_elbow = new Vector3(this.body_pose[14][0], -this.body_pose[14][1], -this.body_pose[14][2]);
+        const pose_left_hand = new Vector3(this.body_pose[15][0], -this.body_pose[15][1], -this.body_pose[15][2]);
+        const pose_right_hand = new Vector3(this.body_pose[16][0], -this.body_pose[16][1], -this.body_pose[16][2]);
+        const pose_left_hand_thumb_4 = new Vector3(this.body_pose[21][0], -this.body_pose[21][1], -this.body_pose[21][2]);
+        const pose_right_hand_thumb_4 = new Vector3(this.body_pose[22][0], -this.body_pose[22][1], -this.body_pose[22][2]);
+        const pose_left_hip = new Vector3(this.body_pose[23][0], -this.body_pose[23][1], -this.body_pose[23][2]);
+        const pose_right_hip = new Vector3(this.body_pose[24][0], -this.body_pose[24][1], -this.body_pose[24][2]);
        
         const pose_hips = ((new Vector3).copy(pose_left_hip)).add(pose_right_hip).multiplyScalar(0.5); 
         const pose_spine_2 = ((new Vector3).copy(pose_right_shoulder)).add(pose_left_shoulder).multiplyScalar(0.5); //.multiplyScalar(0.728);

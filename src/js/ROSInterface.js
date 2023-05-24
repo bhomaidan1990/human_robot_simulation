@@ -144,6 +144,8 @@ export class ROSInterface {
   subscriber = (topic_name, msg_type, callback) => {
     const topic_ = this.createTopic(topic_name, msg_type);
     topic_.subscribe(function (msg) {
+      // the topic for joint_states doesn't have field data and gave error if put otherwise
+      // TODO: check way to make this more generic 
       if (topic_name == '/yumi/rws/joint_states') callback.call(this, msg)
       else callback.call(this, msg.data);
     });
