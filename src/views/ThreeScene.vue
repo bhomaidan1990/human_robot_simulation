@@ -17,7 +17,7 @@ import CreateLego from "../js/LegoCreator.js";
 import { createBase } from "../js/ModelCreator.js";
 import { LoadMoveRobot } from "../js/YumiMotionHandler.js";
 import { store } from "../js/store";
-// import { ROSInterface } from "../js/ROSInterface.js";
+import { ROSInterface } from "../js/ROSInterface.js";
 import { HumanModel } from "../js/HumanModel.js";
 
 export default {
@@ -44,13 +44,15 @@ export default {
       this.renderer = sceneCreator_.getRenderer();
       this.scene = sceneCreator_.getScene();
       this.camera = sceneCreator_.getCamera();
-      // this.iface = new ROSInterface();
+      this.iface = new ROSInterface();
+      this.old_model_lego_map = "";
+      this.old_model_robot = ""
 
       // add base and lego
       createBase(this.scene);
-      // this.iface.subscriber('/lego_map', 'std_msgs/String', this.legoMapIface);
-      const lego_pos = new Vector3(0, 0, 0);
-      const create_lego = new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
+      this.iface.subscriber('/lego_map', 'std_msgs/String', this.legoMapIface);
+      // const lego_pos = new Vector3(0, 0, 0);
+      // const create_lego = new CreateLego(this.scene, 2, 'r', "rc1", lego_pos);
       
       // load yumi
       let target_position = {
@@ -74,11 +76,11 @@ export default {
         yumi_joint_7_r: -135.0           // -168.0 --> 168.0 , Revolute
       };
 
-      const LMR_ = new LoadMoveRobot(this.scene);
+      this.LMR_ = new LoadMoveRobot(this.scene);
       const HM_ = new HumanModel(this.scene);
 
-      LMR_.moveJointValues('left', target_position);
-      HM_.moveJoint({ x: 500, y: 500 }, HM_.left_arm, 180);
+      // LMR_.moveJointValues('left', target_position);
+      // HM_.moveJoint({ x: 500, y: 500 }, HM_.left_arm, 180);
 
 
       // TODO: add subscriber to joint_states (change to degree from radians)
@@ -93,7 +95,7 @@ export default {
 
       // subscribe to move robot based on joints from ROS bagfile
         // subscriber to joint_states and call callback function
-        // this.iface.subscriber('/yumi/rws/joint_states', 'std_msgs/String', LMR_, this.robotJointsIface);
+        this.iface.subscriber('/yumi/rws/joint_states', 'sensor_msgs/JointState', this.robotJointsIface);
 
       // subscribe to move human based on joints from ROS 
       //   this.iface.subscriber('/pose', 'std_msgs/String', HM_, this.humanJointsIface);
@@ -101,18 +103,43 @@ export default {
       this.animate();
     },
 
-    robotJointsIface(msg, LMR_) {
+    robotJointsIface(msg) {
       /***********************************************************************
        * @function: Callback function to get rosbag data of robot joint and 
        * move accordingly
        ***********************************************************************/
-      const msg_obj = JSON.parse(msg);
-      let target_position = {};
-      for (let joint in msg_obj) {
-        // convert from radians to degrees
-        target_position[joint] = msg_obj[joint] * (180 / Math.PI);
-      }
-      LMR_.moveJointValues('left', target_position);
+      // if (this.old_model_robot.localeCompare(msg) !== 0) {
+      //   this.old_model_robot = msg;
+        // console.log(this.old_model_robot);
+        // const msg_obj = JSON.parse(msg);
+        console.log(msg);
+
+        let target_position = {};
+        this.old_model_robot = false;
+        for (let i = 0; i < msg.name.length; i++) { 
+          let name = "";
+          if (msg.name[i].match(/\d+/) != null){
+            this.old_model_robot = true;
+            let num = parseInt(msg.name[i].match(/\d+/)[0]);
+            if (msg.name[i].includes('robr')){
+              name = 'yumi_joint_'+num+'_r';
+            } else{
+              name = 'yumi_joint_'+num+'_l';
+            }
+            target_position[name] = msg.position[i] * (180 / Math.PI);
+          }
+        }
+        if (this.old_model_robot){
+          console.log(target_position)
+          this.LMR_.moveJointValues('both', target_position);
+
+        }
+        // for (let joint in msg_obj) {
+        //   // convert from radians to degrees
+        //   target_position[joint] = msg_obj[joint] * (180 / Math.PI);
+        // }
+      // }
+
     },
 
     humanJointsIface(msg, HM_) {
@@ -128,36 +155,36 @@ export default {
       /***********************************************************************
        * @function: Callback function to get rosbag data of lego map
        ***********************************************************************/
-        if (this.old_model.localeCompare(msg) !== 0) {
-            this.old_model = msg;
-            this.scene.remove(this.assembly);
-            this.assembly = new Group();
-            this.assembly.name = "assembly";
+      if (this.old_model_lego_map.localeCompare(msg) !== 0) {
+          this.old_model_lego_map = msg;
+          this.scene.remove(this.assembly);
+          this.assembly = new Group();
+          this.assembly.name = "assembly";
 
-            const msg_obj = JSON.parse(msg);
-            // console.log(msg_obj);
-            for (let lego in msg_obj) {
+          const msg_obj = JSON.parse(msg);
+          // console.log(msg_obj);
+          for (let lego in msg_obj) {
 
-                if (msg_obj[lego]) {
-                    let lego_id = lego;
-                    let size = msg_obj[lego].length;
-                    let p_xx_yy = msg_obj[lego][0].split("_");
-                    let x = Number(p_xx_yy[1]);
-                    let y = Number(p_xx_yy[2]);
-                    let z = msg_obj[lego][size - 1] - 1;
-                    let c = lego[0];
-                    
-                    let rot = false;
-                    if (size === 4) {
-                        z = msg_obj[lego][size - 2] - 1;
-                        rot = msg_obj[lego][size - 1];
-                    }
-                    let lego_pos = new Vector3(x, y, z);
-                    new CreateLego(this.assembly, size, c, lego_id, lego_pos, rot)
-                }
-            }
-            this.scene.add(this.assembly);
-        }
+              if (msg_obj[lego]) {
+                  let lego_id = lego;
+                  let size = msg_obj[lego].length;
+                  let p_xx_yy = msg_obj[lego][0].split("_");
+                  let x = Number(p_xx_yy[1]);
+                  let y = Number(p_xx_yy[2]);
+                  let z = msg_obj[lego][size - 1] - 1;
+                  let c = lego[0];
+                  
+                  let rot = false;
+                  if (size === 4) {
+                      z = msg_obj[lego][size - 2] - 1;
+                      rot = msg_obj[lego][size - 1];
+                  }
+                  let lego_pos = new Vector3(x, y, z);
+                  new CreateLego(this.assembly, size, c, lego_id, lego_pos, rot)
+              }
+          }
+          this.scene.add(this.assembly);
+      }
     },
       
     resetCamera() {
