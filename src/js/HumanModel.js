@@ -11,6 +11,7 @@ export class HumanModel {
     this.scene = scene;
     this.modelLoaded = false;
     this.model;
+    this.body_pose = [];
 
     // bone instances
     this.neck;
@@ -195,7 +196,7 @@ export class HumanModel {
     this.waitForModel()
         .then(() => {
             this.body_pose = body_pose;
-        
+            console.log(body_pose);
             if (this.neck) {
                 // this.poseAngles(this.neck);
             }
@@ -312,6 +313,7 @@ export class HumanModel {
         const vec_parent_local = joint.parent.clone().worldToLocal(vec_parent_world.clone());
         var quat_pose_rot = new Quaternion();
         quat_pose_rot.setFromUnitVectors(vec_parent_local.clone().normalize(), vec_child_local.clone().normalize());
-        joint.quaternion.rotateTowards(quat_pose_rot.clone(), 0.05);
+        // joint.quaternion.rotateTowards(quat_pose_rot.clone(), 0.05);
+        joint.quaternion.slerp(quat_pose_rot.clone(), 0.3);
     }
 }
