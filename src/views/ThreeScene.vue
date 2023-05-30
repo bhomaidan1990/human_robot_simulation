@@ -57,8 +57,6 @@ export default {
       this.LMR_ = new LoadMoveRobot(this.scene);
       this.HM_ = new HumanModel(this.scene);
 
-      // HM_.moveJoint({ x: 500, y: 500 }, HM_.left_arm, 180);
-
       // subscribe to joint_states and call callback function
       this.iface.subscriber('/yumi/rws/joint_states', 'sensor_msgs/JointState', this.robotJointsIface);
 
@@ -114,7 +112,7 @@ export default {
           this.assembly.name = "assembly";
 
           const msg_obj = JSON.parse(msg);
-          // console.log(msg_obj);
+
           for (let lego in msg_obj) {
 
               if (msg_obj[lego]) {

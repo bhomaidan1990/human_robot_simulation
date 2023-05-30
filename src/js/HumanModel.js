@@ -177,26 +177,12 @@ export class HumanModel {
     }
   }
 
-  moveJoint = (mouse, joint, degreeLimit) => {
-    this.waitForModel()
-        .then(() => {
-
-            this.left_arm.rotation.y = MathUtils.degToRad(90);
-            this.left_arm.rotation.x = MathUtils.degToRad(90);
-            this.left_arm.rotation.z = MathUtils.degToRad(90);
-            console.log('Human moved successfully.');
-        })
-        .catch((error) => {
-          console.error('Error moving human:', error);
-        });
-  }
-
   // TODO: check where to put the update function to update the movement of the limbs
   update_data(body_pose) {
     this.waitForModel()
         .then(() => {
             this.body_pose = body_pose;
-            console.log(body_pose);
+
             if (this.neck) {
                 // this.poseAngles(this.neck);
             }
