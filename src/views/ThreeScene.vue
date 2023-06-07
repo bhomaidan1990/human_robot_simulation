@@ -82,9 +82,11 @@ export default {
           this.old_model_robot = true;
           let num = parseInt(msg.name[i].match(/\d+/)[0]);
           if (msg.name[i].includes('robr')){
-            name = 'yumi_joint_'+num+'_r';
+            // name = 'yumi_joint_'+num+'_r';
+            name = 'yumi_joint_'+Math.abs(num-7)+'_r';
           } else{
-            name = 'yumi_joint_'+num+'_l';
+            name = 'yumi_joint_'+Math.abs(num-7)+'_l';
+            // name = 'yumi_joint_'+num+'_l';
           }
           target_position[name] = msg.position[i] * (180 / Math.PI); //change angles from radians to degrees
         }
