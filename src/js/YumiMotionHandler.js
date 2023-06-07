@@ -142,7 +142,6 @@ export class LoadMoveRobot {
     
         this.yumi.updateMatrix();
         this.kinematics = collada.kinematics;
-        console.log(this.kinematics);
         // Add the COLLADA
         this.scene.add(this.yumi);
 
