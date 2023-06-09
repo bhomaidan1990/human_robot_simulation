@@ -14,6 +14,7 @@ import {
     SkeletonHelper,
   } from "three";
 
+// This class was not implemented
 export class IKSolver {
     /**
      * @class: IKSolver, to pass the xyz position + the kinematics and then to obtain the corresponding joint values
@@ -100,13 +101,10 @@ export class IKSolver {
       // return iksolver;
     };
   
-    getJntVals = (xyz_pos) => {
-      // this.solver = new CCDIKSolver(this.yumi, this.skeleton);
-  
+    getJntVals = (xyz_pos) => {  
       /**
        * TODO: this solve should return the jnt_vals from xyz pos.
        */
-      // this.solve(xyz_pos);
       let jnt_vals = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
       return jnt_vals;
     };

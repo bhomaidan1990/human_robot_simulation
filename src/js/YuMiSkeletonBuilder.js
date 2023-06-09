@@ -3,7 +3,7 @@ import {
     Bone,
     Skeleton,
 } from "three";
-
+// This function was not fully implemented
 export class YuMiSkeletonBuilder {
     /**
      * @class: YuMiSkeletonBuilder, to build the skeleton of YuMi from the links/joints

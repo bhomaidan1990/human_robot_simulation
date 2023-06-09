@@ -71,7 +71,6 @@ export default {
        * @function: Callback function to get rosbag data of robot joint and 
        * move accordingly
        ***********************************************************************/
-      // TODO: check if angles of the joint are correct (if the robot is moving naturally)
       let target_position = {};
       this.old_model_robot = false;
       for (let i = 0; i < msg.name.length; i++) { 
@@ -79,12 +78,11 @@ export default {
         if (msg.name[i].match(/\d+/) != null){
           this.old_model_robot = true;
           let num = parseInt(msg.name[i].match(/\d+/)[0]);
+          // the numbering of the joints in the message is opposite to the numbering of the robot here
           if (msg.name[i].includes('robr')){
-            // name = 'yumi_joint_'+num+'_r';
             name = 'yumi_joint_'+Math.abs(num-7)+'_r';
           } else{
             name = 'yumi_joint_'+Math.abs(num-7)+'_l';
-            // name = 'yumi_joint_'+num+'_l';
           }
           target_position[name] = msg.position[i] * (180 / Math.PI); //change angles from radians to degrees
         }

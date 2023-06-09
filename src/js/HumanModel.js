@@ -1,4 +1,4 @@
-import { AnimationClip, TextureLoader, MeshPhongMaterial, MathUtils, Vector3, Quaternion } from "three";
+import { TextureLoader, MeshPhongMaterial, Vector3, Quaternion } from "three";
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import MODEL_PATH from "../assets/glb/stacy_lightweight.glb";
 import MODEL_TEXTURE from "../assets/jpg/stacy.jpg";
@@ -177,7 +177,6 @@ export class HumanModel {
     }
   }
 
-  // TODO: check where to put the update function to update the movement of the limbs
   update_data(body_pose) {
     this.waitForModel()
         .then(() => {
@@ -221,7 +220,6 @@ export class HumanModel {
          * @param: joint
          ***********************************************************************/
         if (this.body_pose.length == 0) return;
-        //TODO: check how to get x, y, z values 
         const pose_left_shoulder = new Vector3(this.body_pose[11][0], this.body_pose[11][1], this.body_pose[11][2]);
         const pose_right_shoulder = new Vector3(this.body_pose[12][0], this.body_pose[12][1], this.body_pose[12][2]);
         const pose_left_elbow = new Vector3(this.body_pose[13][0], this.body_pose[13][1], this.body_pose[13][2]);
@@ -295,13 +293,10 @@ export class HumanModel {
          * @param: vec_parent_world, vector, the "real" parent vector of reference
          * @param: vec_child_world vector, the "real" child vector that rotates
          ***********************************************************************/
-        // const vec_child_local = joint.parent.clone().worldToLocal(vec_child_world.clone());
-        // const vec_parent_local = joint.parent.clone().worldToLocal(vec_parent_world.clone());
         const vec_child_local = vec_child_world.clone();
         const vec_parent_local = vec_parent_world.clone();
         var quat_pose_rot = new Quaternion();
         quat_pose_rot.setFromUnitVectors(vec_parent_local.clone().normalize(), vec_child_local.clone().normalize());
-        // joint.quaternion.rotateTowards(quat_pose_rot.clone(), 0.05);
         joint.quaternion.slerp(quat_pose_rot.clone(), 0.3);
     }
 }

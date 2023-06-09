@@ -150,6 +150,7 @@ export class LoadMoveRobot {
     });
   }
 
+  // This function is not implemented 
   moveXYZValues = (arm, target_xyz) => {
     /*************************************************************
      * @function: moveXYZValues,
@@ -217,8 +218,6 @@ export class LoadMoveRobot {
      * @param: arm, String, 'left', 'right', or 'both'.
      * @param: target, object, containing degree that each joint would move
      ***********************************************************************/
-
-    // if (this.yumi) {
     this.waitForModel()
       .then(() => {
         if (target !== undefined) {
